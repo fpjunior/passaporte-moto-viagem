@@ -5,50 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Passaporte Moto Grupo</title>
   <style>
-    .menu-wrap {
-      position: relative;
-      display: inline-block;
-    }
-
-    .btn-icon {
-      padding: 10px 12px;
-      font-size: 1rem;
-      line-height: 1;
-    }
-
-    .dropdown-menu {
-      position: absolute;
-      right: 0;
-      top: calc(100% + 6px);
-      min-width: 190px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 6px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
-      z-index: 500;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .dropdown-item {
-      width: 100%;
-      text-align: left;
-      background: transparent;
-      color: var(--text);
-      border: none;
-      border-radius: 7px;
-      padding: 9px 12px;
-      font-size: 0.85rem;
-      font-weight: 500;
-      cursor: pointer;
-    }
-
-    .dropdown-item:hover {
-      background: var(--surface-2);
-      color: var(--gold);
-    }
     :root {
       --bg: #12100e;
       --surface: #1e1a16;
@@ -113,7 +69,7 @@
     .sync-badge.error .sync-dot { background: var(--danger); }
     .sync-badge.error { color: #f0b3a8; border-color: #6e3127; }
 
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
     button {
       background: var(--gold);
@@ -141,19 +97,74 @@
       border: 1px solid #5e2c24;
     }
 
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 12px;
-      margin-bottom: 22px;
+    /* Menu de Configurações */
+    .menu-wrap {
+      position: relative;
+      display: inline-block;
+    }
+    .btn-icon {
+      padding: 10px 12px;
+      font-size: 1rem;
+      line-height: 1;
+    }
+    .dropdown-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      min-width: 190px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      z-index: 500;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .dropdown-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      border-radius: 7px;
+      padding: 9px 12px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .dropdown-item:hover {
+      background: var(--surface-2);
+      color: var(--gold);
     }
 
+    /* Carrossel horizontal de estatísticas */
+    .stats {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 12px;
+      margin-bottom: 22px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-bottom: 4px;
+    }
+    .stats::-webkit-scrollbar { display: none; }
+
     .stat-card {
+      flex: 0 0 155px;
+      scroll-snap-align: start;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 12px 14px;
     }
+    @media (min-width: 560px) {
+      .stat-card { flex: 1 1 0; }
+    }
+
     .stat-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
     .stat-value { font-size: 1.35rem; font-weight: 700; color: var(--gold); margin-top: 4px; }
 
@@ -455,8 +466,13 @@
       <div class="actions">
         <button id="btnAddTrip">+ Adicionar Viagem</button>
         <button class="secondary" id="btnPresentation">Folhear Passaporte</button>
-        <button class="secondary" id="btnRefresh">Atualizar</button>
-        <button class="secondary" id="btnExport">Exportar JSON</button>
+        <div class="menu-wrap">
+          <button class="secondary btn-icon" id="btnSettingsMenu" title="Configurações" aria-expanded="false">⚙️</button>
+          <div class="dropdown-menu hidden" id="settingsMenu">
+            <button type="button" class="dropdown-item" id="btnRefresh">🔄 Atualizar dados</button>
+            <button type="button" class="dropdown-item" id="btnExport">💾 Exportar JSON</button>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -577,6 +593,8 @@
       photoSizeInfo: document.getElementById('photoSizeInfo'),
       formError: document.getElementById('formError'),
       btnSaveTrip: document.getElementById('btnSaveTrip'),
+      btnSettingsMenu: document.getElementById('btnSettingsMenu'),
+      settingsMenu: document.getElementById('settingsMenu'),
       presentationView: document.getElementById('presentationView'),
       presentationWrap: document.getElementById('presentationWrap'),
       presentationPage: document.getElementById('presentationPage'),
@@ -947,7 +965,23 @@
       }
     }
 
-    // Eventos
+    // Menu de Configurações
+    el.btnSettingsMenu.addEventListener('click', e => {
+      e.stopPropagation();
+      const isOpen = !el.settingsMenu.classList.contains('hidden');
+      el.settingsMenu.classList.toggle('hidden', isOpen);
+      el.btnSettingsMenu.setAttribute('aria-expanded', String(!isOpen));
+    });
+    el.settingsMenu.addEventListener('click', () => {
+      el.settingsMenu.classList.add('hidden');
+      el.btnSettingsMenu.setAttribute('aria-expanded', 'false');
+    });
+    document.addEventListener('click', () => {
+      el.settingsMenu.classList.add('hidden');
+      el.btnSettingsMenu.setAttribute('aria-expanded', 'false');
+    });
+
+    // Eventos principais
     document.getElementById('btnAddTrip').addEventListener('click', () => openModal(null));
     document.getElementById('btnCloseModal').addEventListener('click', closeModal);
     document.getElementById('btnCancelModal').addEventListener('click', closeModal);
