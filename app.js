@@ -1,7 +1,17 @@
 const API_URL = 'https://script.google.com/macros/s/AKfycbyJFXe5M4597jNuwgYg7ZXpWo-PJ8fXxiGeY5wEf5IJBnKMDWeKV-KRhNuL4DcNcQAz/exec';
 const STORAGE_KEY = 'passaporte_moto_grupo_cache_v3';
+const PROFILE_KEY = 'passaporte_moto_grupo_profile_v1';
 
 let trips = [];
+let profile = {
+  name: 'Seu Nome',
+  bike: 'Não informada',
+  blood: '--',
+  photo: ''
+};
+let pendingProfilePhoto = null;
+let profilePhotoRemoved = false;
+
 let currentPresentationIndex = 0;
 let pendingPhotoBase64 = null;
 let existingPhotoUrl = '';
@@ -11,10 +21,27 @@ const el = {
   appContainer: document.getElementById('appContainer'),
   syncBadge: document.getElementById('syncBadge'),
   syncText: document.getElementById('syncText'),
+  // Perfil
+  pilotAvatar: document.getElementById('pilotAvatar'),
+  pilotAvatarImg: document.getElementById('pilotAvatarImg'),
+  pilotAvatarPlaceholder: document.getElementById('pilotAvatarPlaceholder'),
+  pilotName: document.getElementById('pilotName'),
+  pilotBike: document.getElementById('pilotBike'),
+  pilotBlood: document.getElementById('pilotBlood'),
+  profileModal: document.getElementById('profileModal'),
+  profileForm: document.getElementById('profileForm'),
+  profileNameInput: document.getElementById('profileNameInput'),
+  profileBikeInput: document.getElementById('profileBikeInput'),
+  profileBloodInput: document.getElementById('profileBloodInput'),
+  profilePhotoInput: document.getElementById('profilePhotoInput'),
+  profilePreviewWrap: document.getElementById('profilePreviewWrap'),
+  profilePreviewImg: document.getElementById('profilePreviewImg'),
+  // Stats & Grid
   statTrips: document.getElementById('statTrips'),
   statKm: document.getElementById('statKm'),
   statStates: document.getElementById('statStates'),
   gridBook: document.getElementById('gridBook'),
+  // Trip Modal
   tripModal: document.getElementById('tripModal'),
   modalTitle: document.getElementById('modalTitle'),
   tripForm: document.getElementById('tripForm'),
@@ -30,6 +57,7 @@ const el = {
   photoSizeInfo: document.getElementById('photoSizeInfo'),
   formError: document.getElementById('formError'),
   btnSaveTrip: document.getElementById('btnSaveTrip'),
+  // Menu & Presentation
   btnSettingsMenu: document.getElementById('btnSettingsMenu'),
   settingsMenu: document.getElementById('settingsMenu'),
   presentationView: document.getElementById('presentationView'),
@@ -51,6 +79,62 @@ function showToast(msg) {
   showToast._t = setTimeout(() => el.toast.classList.add('hidden'), 2800);
 }
 
+/* ---------- PERFIL ---------- */
+function loadProfile() {
+  try {
+    const raw = localStorage.getItem(PROFILE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      profile = { ...profile, ...parsed };
+    }
+  } catch (e) {}
+  renderProfile();
+}
+
+function saveProfileLocal() {
+  try {
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+  } catch (e) {
+    showToast('Não foi possível salvar a foto no dispositivo (limite atingido).');
+  }
+}
+
+function renderProfile() {
+  el.pilotName.textContent = profile.name || 'Seu Nome';
+  el.pilotBike.textContent = profile.bike || 'Não informada';
+  el.pilotBlood.textContent = profile.blood || '--';
+  if (profile.photo) {
+    el.pilotAvatarImg.src = profile.photo;
+    el.pilotAvatarImg.classList.remove('hidden');
+    el.pilotAvatarPlaceholder.classList.add('hidden');
+  } else {
+    el.pilotAvatarImg.classList.add('hidden');
+    el.pilotAvatarPlaceholder.classList.remove('hidden');
+  }
+}
+
+function openProfileModal() {
+  el.profileForm.reset();
+  pendingProfilePhoto = null;
+  profilePhotoRemoved = false;
+  el.profileNameInput.value = profile.name === 'Seu Nome' ? '' : profile.name;
+  el.profileBikeInput.value = profile.bike === 'Não informada' ? '' : profile.bike;
+  el.profileBloodInput.value = profile.blood || '--';
+
+  if (profile.photo) {
+    el.profilePreviewImg.src = profile.photo;
+    el.profilePreviewWrap.classList.remove('hidden');
+  } else {
+    el.profilePreviewWrap.classList.add('hidden');
+  }
+  el.profileModal.classList.remove('hidden');
+}
+
+function closeProfileModal() {
+  el.profileModal.classList.add('hidden');
+}
+
+/* ---------- VIAGENS (CACHE + SHEETS) ---------- */
 function loadCache() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -67,9 +151,7 @@ function loadCache() {
 function saveCache() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(trips));
-  } catch (e) {
-    // Ignore quota errors
-  }
+  } catch (e) {}
 }
 
 function formatDateBR(iso) {
@@ -80,7 +162,6 @@ function formatDateBR(iso) {
   return clean;
 }
 
-// Compressão forte: max 720px, JPEG 0.65
 function compressImage(file, maxWidth = 720, quality = 0.65) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -100,8 +181,7 @@ function compressImage(file, maxWidth = 720, quality = 0.65) {
         canvas.height = h;
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, w, h);
-        const dataUrl = canvas.toDataURL('image/jpeg', quality);
-        resolve(dataUrl);
+        resolve(canvas.toDataURL('image/jpeg', quality));
       };
       img.src = reader.result;
     };
@@ -115,7 +195,6 @@ function estimateBase64KB(dataUrl) {
   return Math.round((b64.length * 3) / 4 / 1024);
 }
 
-// Fetch inicial da planilha via JSONP (evita problemas de CORS em GET no Apps Script)
 function fetchTripsFromSheets() {
   setSyncStatus('syncing', 'Sincronizando...');
   const cbName = 'passportCb_' + Date.now();
@@ -127,7 +206,7 @@ function fetchTripsFromSheets() {
       finished = true;
       delete window[cbName];
       script.remove();
-      setSyncStatus('error', 'Modo local (offline)');
+      setSyncStatus('error', 'Modo local');
     }
   }, 12000);
 
@@ -163,7 +242,7 @@ function fetchTripsFromSheets() {
     clearTimeout(timer);
     delete window[cbName];
     script.remove();
-    setSyncStatus('error', 'Sem conexão com Sheets');
+    setSyncStatus('error', 'Sem conexão');
   };
 
   script.src = `${API_URL}?callback=${cbName}&t=${Date.now()}`;
@@ -402,6 +481,50 @@ function prevPage() {
   }
 }
 
+// Eventos do Perfil
+el.pilotAvatar.addEventListener('click', openProfileModal);
+document.getElementById('btnEditProfile').addEventListener('click', openProfileModal);
+document.getElementById('btnCloseProfileModal').addEventListener('click', closeProfileModal);
+document.getElementById('btnCancelProfileModal').addEventListener('click', closeProfileModal);
+el.profileModal.addEventListener('click', e => {
+  if (e.target === el.profileModal) closeProfileModal();
+});
+
+el.profilePhotoInput.addEventListener('change', async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const compressed = await compressImage(file, 320, 0.72);
+    pendingProfilePhoto = compressed;
+    profilePhotoRemoved = false;
+    el.profilePreviewImg.src = compressed;
+    el.profilePreviewWrap.classList.remove('hidden');
+  } catch (err) {
+    showToast(err.message);
+  }
+});
+
+document.getElementById('btnRemoveProfilePhoto').addEventListener('click', () => {
+  pendingProfilePhoto = null;
+  profilePhotoRemoved = true;
+  el.profilePhotoInput.value = '';
+  el.profilePreviewWrap.classList.add('hidden');
+});
+
+el.profileForm.addEventListener('submit', e => {
+  e.preventDefault();
+  profile.name = el.profileNameInput.value.trim() || 'Seu Nome';
+  profile.bike = el.profileBikeInput.value.trim() || 'Não informada';
+  profile.blood = el.profileBloodInput.value || '--';
+  if (profilePhotoRemoved) profile.photo = '';
+  else if (pendingProfilePhoto) profile.photo = pendingProfilePhoto;
+
+  saveProfileLocal();
+  renderProfile();
+  closeProfileModal();
+  showToast('Perfil atualizado!');
+});
+
 // Menu de Configurações
 el.btnSettingsMenu.addEventListener('click', e => {
   e.stopPropagation();
@@ -431,7 +554,7 @@ document.getElementById('edgeLeft').addEventListener('click', prevPage);
 document.getElementById('edgeRight').addEventListener('click', nextPage);
 
 document.getElementById('btnExport').addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify(trips, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ profile, trips }, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -499,12 +622,14 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     if (!el.presentationView.classList.contains('hidden')) stopPresentation();
     if (!el.tripModal.classList.contains('hidden')) closeModal();
+    if (!el.profileModal.classList.contains('hidden')) closeProfileModal();
   } else if (!el.presentationView.classList.contains('hidden')) {
     if (e.key === 'ArrowRight') nextPage();
     if (e.key === 'ArrowLeft') prevPage();
   }
 });
 
-// Inicialização instantânea via cache + sync online
+// Inicialização
+loadProfile();
 loadCache();
 fetchTripsFromSheets();
