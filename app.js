@@ -13,6 +13,10 @@ let pendingProfilePhoto = null;
 let profilePhotoRemoved = false;
 
 let currentPresentationIndex = 0;
+let presentationDrag = null;
+let presentationTurn = null;
+let presentationAnimationFrame = null;
+let presentationDragFrame = null;
 let currentBookIndex = 0;
 let bookDrag = null;
 let bookFlipTimer = null;
@@ -75,8 +79,10 @@ const el = {
   settingsMenu: document.getElementById('settingsMenu'),
   presentationView: document.getElementById('presentationView'),
   presentationWrap: document.getElementById('presentationWrap'),
-  presentationPage: document.getElementById('presentationPage'),
+  presentationBook: document.getElementById('presentationBook'),
   pageIndicator: document.getElementById('pageIndicator'),
+  btnPrevPage: document.getElementById('btnPrevPage'),
+  btnNextPage: document.getElementById('btnNextPage'),
   toast: document.getElementById('toast')
 };
 
@@ -412,8 +418,20 @@ function renderPageHTML(trip, pageNum, isPresentation) {
       </div>
       ${!isPresentation ? `
         <div class="page-actions">
-          <button type="button" class="btn-edit" data-action="edit" data-id="${escapeHtml(trip.id)}">Editar</button>
-          <button type="button" class="btn-del" data-action="delete" data-id="${escapeHtml(trip.id)}">Remover</button>
+          <button type="button" class="btn-edit" data-action="edit" data-id="${escapeHtml(trip.id)}" aria-label="Editar viagem" title="Editar viagem">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
+          </button>
+          <button type="button" class="btn-del" data-action="delete" data-id="${escapeHtml(trip.id)}" aria-label="Remover viagem" title="Remover viagem">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M3 6h18" />
+              <path d="M8 6V4h8v2" />
+              <path d="M19 6l-1 14H6L5 6" />
+              <path d="M10 11v6M14 11v6" />
+            </svg>
+          </button>
         </div>
       ` : ''}
     </div>
@@ -704,6 +722,53 @@ async function handleDeleteTrip(id) {
 }
 
 // Modo Folhear Passaporte
+function presentationLeafState(index) {
+  if (index < currentPresentationIndex) return 'is-before';
+  if (index === currentPresentationIndex) return 'is-current';
+  if (index === currentPresentationIndex + 1) return 'is-next';
+  return 'is-after';
+}
+
+function renderPresentationBook() {
+  el.presentationBook.innerHTML = trips.map((trip, index) => {
+    const pageHtml = renderPageHTML(trip, index + 1, true)
+      .replace('class="page"', 'class="page presentation-page-front"');
+    return `
+      <article class="presentation-leaf" data-presentation-index="${index}" aria-label="Viagem ${index + 1} de ${trips.length}: ${escapeHtml(trip.destination)} - ${escapeHtml(trip.state)}">
+        ${pageHtml}
+        <div class="presentation-page-back" aria-hidden="true">
+          <span>ZÉS DO ASFALTO</span>
+          <small>Página ${index + 1}</small>
+        </div>
+      </article>
+    `;
+  }).join('');
+  updatePresentationState();
+}
+
+function updatePresentationState() {
+  const leaves = el.presentationBook.querySelectorAll('.presentation-leaf');
+  leaves.forEach((leaf, index) => {
+    leaf.classList.remove('is-before', 'is-current', 'is-next', 'is-after', 'is-underlying', 'is-turn-source');
+    leaf.classList.add(presentationLeafState(index));
+    leaf.style.removeProperty('transform');
+    leaf.style.zIndex = index === currentPresentationIndex
+      ? String(trips.length + 2)
+      : index === currentPresentationIndex + 1
+        ? String(trips.length + 1)
+        : String(Math.max(1, trips.length - Math.abs(index - currentPresentationIndex)));
+    const isCurrent = index === currentPresentationIndex;
+    leaf.toggleAttribute('inert', !isCurrent);
+    leaf.setAttribute('aria-hidden', String(!isCurrent));
+  });
+
+  el.pageIndicator.textContent = trips.length
+    ? `${currentPresentationIndex + 1} / ${trips.length}`
+    : '0 / 0';
+  el.btnPrevPage.disabled = Boolean(presentationTurn) || currentPresentationIndex <= 0;
+  el.btnNextPage.disabled = Boolean(presentationTurn) || currentPresentationIndex >= trips.length - 1;
+}
+
 function startPresentation() {
   if (trips.length === 0) {
     showToast('Adicione pelo menos uma viagem antes de folhear.');
@@ -712,32 +777,304 @@ function startPresentation() {
   currentPresentationIndex = 0;
   el.appContainer.classList.add('hidden');
   el.presentationView.classList.remove('hidden');
-  updatePresentationPage();
+  renderPresentationBook();
 }
 
 function stopPresentation() {
+  cancelAnimationFrame(presentationAnimationFrame);
+  cancelAnimationFrame(presentationDragFrame);
+  presentationAnimationFrame = null;
+  presentationDragFrame = null;
+  presentationDrag = null;
+  presentationTurn?.overlay.remove();
+  presentationTurn = null;
   el.presentationView.classList.add('hidden');
   el.appContainer.classList.remove('hidden');
+  updatePresentationState();
 }
 
-function updatePresentationPage() {
-  const trip = trips[currentPresentationIndex];
-  el.presentationPage.innerHTML = renderPageHTML(trip, currentPresentationIndex + 1, true);
-  el.pageIndicator.textContent = `${currentPresentationIndex + 1} / ${trips.length}`;
+function beginPresentationTurn(direction, grabY = 0.5) {
+  if (presentationTurn) {
+    return presentationTurn.direction === direction ? presentationTurn : null;
+  }
+
+  const fromIndex = currentPresentationIndex;
+  const toIndex = fromIndex + (direction === 'next' ? 1 : -1);
+  if (toIndex < 0 || toIndex >= trips.length) return null;
+
+  const frontIndex = direction === 'next' ? fromIndex : toIndex;
+  const overlay = document.createElement('div');
+  overlay.className = `presentation-turn is-${direction}`;
+  overlay.setAttribute('aria-hidden', 'true');
+  overlay.innerHTML = `
+    ${renderPageHTML(trips[frontIndex], frontIndex + 1, true)
+      .replace('class="page"', 'class="page presentation-turn-front"')}
+    <div class="presentation-cast-shadow"></div>
+    <div class="presentation-turn-back">
+      <span>ZÉS DO ASFALTO</span>
+      <small>Página ${frontIndex + 1}</small>
+    </div>
+    <div class="presentation-fold-shadow"></div>
+  `;
+  el.presentationBook.appendChild(overlay);
+
+  const leaves = el.presentationBook.querySelectorAll('.presentation-leaf');
+  leaves.forEach((leaf, index) => {
+    leaf.classList.remove('is-underlying', 'is-turn-source');
+    if (direction === 'next' && index === fromIndex) leaf.classList.add('is-turn-source');
+    if (direction === 'next' && index === toIndex) leaf.classList.add('is-underlying');
+    if (direction === 'prev' && index === toIndex) leaf.classList.add('is-turn-source');
+    if (direction === 'prev' && index === fromIndex) leaf.classList.add('is-underlying');
+  });
+
+  presentationTurn = {
+    direction,
+    fromIndex,
+    toIndex,
+    grabY: Math.min(1, Math.max(0, grabY)),
+    progress: 0,
+    displayProgress: 0,
+    overlay,
+    front: overlay.querySelector('.presentation-turn-front'),
+    back: overlay.querySelector('.presentation-turn-back'),
+    foldShadow: overlay.querySelector('.presentation-fold-shadow'),
+    castShadow: overlay.querySelector('.presentation-cast-shadow')
+  };
+
+  el.btnPrevPage.disabled = true;
+  el.btnNextPage.disabled = true;
+  applyPresentationTurn(0);
+  return presentationTurn;
+}
+
+function applyPresentationTurn(progress) {
+  if (!presentationTurn) return;
+
+  const turn = presentationTurn;
+  const p = Math.min(1, Math.max(0, progress));
+  const lift = Math.sin(p * Math.PI);
+  const grabOffset = turn.grabY - 0.5;
+  const fold = turn.direction === 'next' ? 1 - p : p;
+  const flap = Math.min(turn.direction === 'next' ? fold : 1 - fold, 0.74 * lift);
+
+  turn.progress = p;
+  turn.displayProgress = p;
+  turn.overlay.style.setProperty('--turn-shade', String(0.08 + lift * 0.52));
+  turn.overlay.style.setProperty('--fold-position', `${fold * 100}%`);
+
+  if (turn.direction === 'next') {
+    turn.front.style.clipPath = `inset(0 ${p * 100}% 0 0)`;
+    turn.front.style.transformOrigin = 'left center';
+    turn.front.style.transform = `rotateY(${-7 * lift}deg) rotateZ(${grabOffset * 1.7 * lift}deg) skewY(${grabOffset * -1.3 * lift}deg)`;
+    turn.back.style.left = `${(fold - flap) * 100}%`;
+    turn.back.style.transformOrigin = 'right center';
+    turn.castShadow.style.left = `${fold * 100}%`;
+    turn.castShadow.style.width = `${p * 100}%`;
+  } else {
+    turn.front.style.clipPath = `inset(0 0 0 ${(1 - p) * 100}%)`;
+    turn.front.style.transformOrigin = 'right center';
+    turn.front.style.transform = `rotateY(${7 * lift}deg) rotateZ(${grabOffset * -1.7 * lift}deg) skewY(${grabOffset * 1.3 * lift}deg)`;
+    turn.back.style.left = `${fold * 100}%`;
+    turn.back.style.transformOrigin = 'left center';
+    turn.castShadow.style.left = `${fold * 100}%`;
+    turn.castShadow.style.width = `${(1 - p) * 100}%`;
+  }
+
+  turn.back.style.width = `${flap * 100}%`;
+  turn.back.style.opacity = flap > 0.004 ? '1' : '0';
+  turn.back.style.transform = `rotateZ(${grabOffset * 2.4 * lift}deg) skewY(${grabOffset * -2.1 * lift}deg) scaleY(${1 - 0.014 * lift})`;
+  turn.foldShadow.style.left = `calc(${fold * 100}% - 15px)`;
+  turn.foldShadow.style.opacity = String(0.1 + lift * 0.62);
+  turn.foldShadow.style.transform = `rotateZ(${grabOffset * 1.6 * lift}deg)`;
+  turn.castShadow.style.opacity = String(lift * 0.42);
+}
+
+function finishPresentationTurn(complete) {
+  if (!presentationTurn) return;
+  const { overlay, toIndex } = presentationTurn;
+  if (complete) currentPresentationIndex = toIndex;
+  overlay.remove();
+  presentationTurn = null;
+  presentationAnimationFrame = null;
+  updatePresentationState();
+
+  const landedLeaf = el.presentationBook.querySelector(`[data-presentation-index="${currentPresentationIndex}"]`);
+  if (landedLeaf && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    landedLeaf.classList.remove('is-landing');
+    void landedLeaf.offsetWidth;
+    landedLeaf.classList.add('is-landing');
+    setTimeout(() => landedLeaf.classList.remove('is-landing'), 340);
+  }
+}
+
+function animatePresentationTurn(direction, { velocity = 0, grabY = 0.5, complete = true } = {}) {
+  const turn = beginPresentationTurn(direction, grabY);
+  if (!turn) return false;
+
+  cancelAnimationFrame(presentationAnimationFrame);
+  cancelAnimationFrame(presentationDragFrame);
+  presentationDragFrame = null;
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    finishPresentationTurn(complete);
+    return true;
+  }
+
+  const startProgress = turn.displayProgress;
+  const targetProgress = complete ? 1 : 0;
+  const distance = Math.abs(targetProgress - startProgress);
+  if (distance < 0.001) {
+    finishPresentationTurn(complete);
+    return true;
+  }
+
+  const velocityBoost = Math.min(Math.abs(velocity) * 110, 190);
+  const duration = Math.min(880, Math.max(340, 360 + distance * 620 - velocityBoost));
+  const startedAt = performance.now();
+  const ease = startProgress > 0.02
+    ? t => 1 - Math.pow(1 - t, 3)
+    : t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+  const step = now => {
+    if (!presentationTurn) return;
+    const t = Math.min(1, (now - startedAt) / duration);
+    applyPresentationTurn(startProgress + (targetProgress - startProgress) * ease(t));
+    if (t < 1) {
+      presentationAnimationFrame = requestAnimationFrame(step);
+    } else {
+      finishPresentationTurn(complete);
+    }
+  };
+
+  presentationAnimationFrame = requestAnimationFrame(step);
+  return true;
 }
 
 function nextPage() {
-  if (currentPresentationIndex < trips.length - 1) {
-    currentPresentationIndex++;
-    updatePresentationPage();
-  }
+  animatePresentationTurn('next');
 }
 
 function prevPage() {
-  if (currentPresentationIndex > 0) {
-    currentPresentationIndex--;
-    updatePresentationPage();
+  animatePresentationTurn('prev');
+}
+
+function schedulePresentationDragFrame() {
+  if (presentationDragFrame) return;
+  const step = () => {
+    presentationDragFrame = null;
+    if (!presentationDrag || !presentationTurn) return;
+    const current = presentationTurn.displayProgress;
+    const target = presentationDrag.targetProgress;
+    const next = current + (target - current) * 0.42;
+    applyPresentationTurn(Math.abs(target - next) < 0.0015 ? target : next);
+    if (Math.abs(target - presentationTurn.displayProgress) >= 0.0015) {
+      presentationDragFrame = requestAnimationFrame(step);
+    }
+  };
+  presentationDragFrame = requestAnimationFrame(step);
+}
+
+function handlePresentationPointerDown(e) {
+  if (presentationTurn || trips.length <= 1 || e.button > 0) return;
+  if (e.target.closest('button, a, input, textarea, select')) return;
+
+  const rect = el.presentationBook.getBoundingClientRect();
+  presentationDrag = {
+    pointerId: e.pointerId,
+    startX: e.clientX,
+    startY: e.clientY,
+    lastX: e.clientX,
+    lastTime: performance.now(),
+    startTime: performance.now(),
+    velocityX: 0,
+    direction: null,
+    blocked: false,
+    cancelled: false,
+    targetProgress: 0,
+    grabY: rect.height ? (e.clientY - rect.top) / rect.height : 0.5
+  };
+  el.presentationBook.setPointerCapture?.(e.pointerId);
+}
+
+function handlePresentationPointerMove(e) {
+  const drag = presentationDrag;
+  if (!drag || e.pointerId !== drag.pointerId || drag.cancelled) return;
+
+  const now = performance.now();
+  const elapsed = Math.max(now - drag.lastTime, 1);
+  const instantVelocity = (e.clientX - drag.lastX) / elapsed;
+  drag.velocityX = drag.velocityX * 0.68 + instantVelocity * 0.32;
+  drag.lastX = e.clientX;
+  drag.lastTime = now;
+
+  const dx = e.clientX - drag.startX;
+  const dy = e.clientY - drag.startY;
+
+  if (!drag.direction) {
+    if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx) * 1.15) {
+      drag.cancelled = true;
+      return;
+    }
+    if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy) * 1.12) return;
+
+    drag.direction = dx < 0 ? 'next' : 'prev';
+    const turn = beginPresentationTurn(drag.direction, drag.grabY);
+    drag.blocked = !turn;
   }
+
+  e.preventDefault();
+  const width = Math.max(el.presentationBook.clientWidth, 1);
+
+  if (drag.blocked) {
+    const currentLeaf = el.presentationBook.querySelector(`[data-presentation-index="${currentPresentationIndex}"]`);
+    if (currentLeaf) {
+      const resistedX = Math.max(-14, Math.min(14, dx * 0.12));
+      const resistedAngle = Math.max(-7, Math.min(7, (dx / width) * 18));
+      currentLeaf.style.transform = `translateX(${resistedX}px) rotateY(${resistedAngle}deg)`;
+    }
+    return;
+  }
+
+  drag.targetProgress = drag.direction === 'next'
+    ? Math.min(1, Math.max(0, -dx / (width * 0.78)))
+    : Math.min(1, Math.max(0, dx / (width * 0.78)));
+  schedulePresentationDragFrame();
+}
+
+function finishPresentationDrag(e, cancelled = false) {
+  const drag = presentationDrag;
+  if (!drag || e.pointerId !== drag.pointerId) return;
+  presentationDrag = null;
+  cancelAnimationFrame(presentationDragFrame);
+  presentationDragFrame = null;
+
+  const dx = e.clientX - drag.startX;
+  const dy = e.clientY - drag.startY;
+  const elapsed = performance.now() - drag.startTime;
+
+  if (drag.blocked || drag.cancelled) {
+    updatePresentationState();
+    return;
+  }
+
+  if (!drag.direction) {
+    if (!cancelled && Math.abs(dx) < 10 && Math.abs(dy) < 10 && elapsed < 350) {
+      const rect = el.presentationBook.getBoundingClientRect();
+      const ratio = rect.width ? (e.clientX - rect.left) / rect.width : 0.5;
+      if (ratio < 0.32) prevPage();
+      else if (ratio > 0.68) nextPage();
+    }
+    return;
+  }
+
+  const velocity = drag.direction === 'next' ? -drag.velocityX : drag.velocityX;
+  const progress = presentationTurn?.displayProgress || drag.targetProgress;
+  const shouldTurn = !cancelled && (progress > 0.28 || (Math.abs(dx) > 30 && velocity > 0.42));
+  animatePresentationTurn(drag.direction, {
+    velocity,
+    grabY: drag.grabY,
+    complete: shouldTurn
+  });
 }
 
 // Eventos do Perfil
@@ -813,10 +1150,8 @@ document.getElementById('btnCancelModal').addEventListener('click', closeModal);
 document.getElementById('btnRefresh').addEventListener('click', fetchTripsFromSheets);
 document.getElementById('btnPresentation').addEventListener('click', startPresentation);
 document.getElementById('btnExitPresentation').addEventListener('click', stopPresentation);
-document.getElementById('btnPrevPage').addEventListener('click', prevPage);
-document.getElementById('btnNextPage').addEventListener('click', nextPage);
-document.getElementById('edgeLeft').addEventListener('click', prevPage);
-document.getElementById('edgeRight').addEventListener('click', nextPage);
+el.btnPrevPage.addEventListener('click', prevPage);
+el.btnNextPage.addEventListener('click', nextPage);
 el.btnBookPrev.addEventListener('click', () => goToBookPage(currentBookIndex - 1));
 el.btnBookNext.addEventListener('click', () => goToBookPage(currentBookIndex + 1));
 
@@ -1007,16 +1342,11 @@ el.gridBook.addEventListener('click', e => {
   }
 });
 
-// Swipe travado no modo Folhear
-let touchStartX = 0;
-el.presentationView.addEventListener('touchstart', e => {
-  touchStartX = e.changedTouches[0].screenX;
-}, { passive: true });
-el.presentationView.addEventListener('touchend', e => {
-  const diff = touchStartX - e.changedTouches[0].screenX;
-  if (diff > 45) nextPage();
-  if (diff < -45) prevPage();
-}, { passive: true });
+// Arrastar a folha no modo Folhear: a dobra acompanha o dedo.
+el.presentationBook.addEventListener('pointerdown', handlePresentationPointerDown);
+el.presentationBook.addEventListener('pointermove', handlePresentationPointerMove);
+el.presentationBook.addEventListener('pointerup', e => finishPresentationDrag(e));
+el.presentationBook.addEventListener('pointercancel', e => finishPresentationDrag(e, true));
 
 // Teclado
 document.addEventListener('keydown', e => {

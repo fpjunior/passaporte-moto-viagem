@@ -202,16 +202,15 @@
 
   <!-- Modo Folhear Passaporte -->
   <div id="presentationView" class="presentation-mode hidden">
-    <button class="presentation-exit" id="btnExitPresentation">Sair</button>
-    <div class="edge-zone edge-left" id="edgeLeft" title="Página anterior"></div>
-    <div class="edge-zone edge-right" id="edgeRight" title="Próxima página"></div>
+    <button type="button" class="presentation-exit" id="btnExitPresentation">Sair</button>
     <div class="presentation-card-wrap" id="presentationWrap">
-      <div class="page" id="presentationPage"></div>
+      <div class="presentation-book" id="presentationBook" aria-live="polite" aria-label="Páginas do passaporte"></div>
     </div>
+    <p class="presentation-hint">Arraste a página para folhear</p>
     <div class="presentation-nav">
-      <button class="secondary" id="btnPrevPage">Anterior</button>
+      <button type="button" class="secondary" id="btnPrevPage">Anterior</button>
       <span id="pageIndicator" style="font-weight:700; font-size:0.9rem;">1 / 1</span>
-      <button class="secondary" id="btnNextPage">Próxima</button>
+      <button type="button" class="secondary" id="btnNextPage">Próxima</button>
     </div>
   </div>
 
