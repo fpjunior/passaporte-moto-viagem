@@ -305,18 +305,23 @@ body {
 
 @media (max-width: 430px) {
   .pilot-card {
-    gap: 14px;
-    min-height: 158px;
-    padding: 15px 50px 15px 15px;
+    gap: 12px;
+    min-height: 150px;
+    padding: 15px 48px 15px 15px;
   }
 
   .pilot-avatar {
-    width: 102px;
-    height: 128px;
+    width: 94px;
+    height: 120px;
+  }
+
+  .pilot-eyebrow {
+    font-size: 0.58rem;
+    letter-spacing: 0.16em;
   }
 
   .pilot-info h1 {
-    font-size: 1.48rem;
+    font-size: 1.38rem;
   }
 
   .pilot-line {
@@ -623,6 +628,7 @@ button.danger {
 }
 
 .book-page-front {
+  transform: translateZ(1px);
   min-height: 0;
   height: 100%;
   border-radius: 4px 12px 12px 4px;
@@ -649,7 +655,7 @@ button.danger {
 }
 
 .book-page-back {
-  transform: rotateY(180deg);
+  transform: rotateY(180deg) translateZ(1px);
   border-radius: 12px 4px 4px 12px;
   border: 1px solid #d9c9aa;
   background:
