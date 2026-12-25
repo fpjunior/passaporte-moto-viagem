@@ -595,9 +595,9 @@ button.danger {
 
 .passport-book::before {
   left: 0;
-  width: 22px;
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.18) 55%, transparent);
-  border-right: 1px solid rgba(201, 151, 70, 0.22);
+  width: 14px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.52), rgba(0, 0, 0, 0.14) 58%, transparent);
+  border-right: 1px solid rgba(201, 151, 70, 0.2);
 }
 
 .passport-book::after {
@@ -611,7 +611,7 @@ button.danger {
 
 .book-leaf {
   position: absolute;
-  inset: 14px 22px 14px 16px;
+  inset: 14px 22px 14px 20px;
   transform-origin: left center;
   transform-style: preserve-3d;
   transition: transform 0.58s cubic-bezier(0.22, 0.72, 0.24, 1), filter 0.58s ease, opacity 0.58s ease;
@@ -668,12 +668,16 @@ button.danger {
   border-radius: 4px 12px 12px 4px;
 }
 
+.book-leaf .page {
+  padding-left: 24px;
+}
+
 .book-page-front::before {
   content: "";
   position: absolute;
   inset: 0 auto 0 0;
-  width: 26px;
-  background: linear-gradient(90deg, rgba(92, 64, 28, 0.22), transparent);
+  width: 11px;
+  background: linear-gradient(90deg, rgba(92, 64, 28, 0.16), transparent);
   pointer-events: none;
   z-index: 3;
 }
@@ -773,11 +777,11 @@ button.danger {
   }
 
   .book-leaf {
-    inset: 11px 18px 11px 12px;
+    inset: 11px 18px 11px 18px;
   }
 
   .book-leaf .page {
-    padding: 15px;
+    padding: 15px 15px 15px 22px;
   }
 
   .book-nav-btn {
@@ -1099,21 +1103,23 @@ button.danger {
   content: "CARIMBADO";
   position: absolute;
   left: 50%;
-  top: 50%;
+  top: 56%;
   transform: translate(-50%, -50%) rotate(-11deg);
-  border: 3px double currentColor;
+  border: 3px double var(--stamp-ink, #9c3829);
   border-radius: 999px;
-  padding: 1px 4px;
-  font-size: 0.42rem;
+  padding: 0 3px;
+  color: var(--stamp-ink, #9c3829);
+  font-size: 0.38rem;
   font-weight: 900;
-  letter-spacing: 0.08em;
-  background: rgba(248, 242, 231, 0.72);
+  letter-spacing: 0.04em;
+  background: transparent;
+  opacity: 0.86;
   pointer-events: none;
 }
 
-.state-cell.visited:nth-child(3n + 1) { color: #9c3829; }
-.state-cell.visited:nth-child(3n + 2) { color: #356b3d; }
-.state-cell.visited:nth-child(3n) { color: #315d8a; }
+.state-cell.visited:nth-child(3n + 1) { --stamp-ink: #9c3829; }
+.state-cell.visited:nth-child(3n + 2) { --stamp-ink: #356b3d; }
+.state-cell.visited:nth-child(3n) { --stamp-ink: #315d8a; }
 
 .state-cell .state-count {
   position: absolute;
@@ -1221,6 +1227,10 @@ button.danger {
   gap: 12px;
 }
 
+.form-grid > * {
+  min-width: 0;
+}
+
 .full {
   grid-column: 1 / -1;
 }
@@ -1240,6 +1250,8 @@ label {
 
 input, textarea, select {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   background: var(--bg);
   border: 1px solid var(--border);
   color: var(--text);
