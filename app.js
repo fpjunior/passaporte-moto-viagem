@@ -430,7 +430,7 @@ function renderPageHTML(trip, pageNum, isPresentation) {
   const photoHtml = photos.length
     ? `<div class="photo-collage count-${photos.length}">
          ${photos.map((photoUrl, index) => `
-           <img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(trip.destination)} — foto ${index + 1}" loading="lazy" />
+           <img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(trip.destination)} — foto ${index + 1}" loading="lazy" draggable="false" />
          `).join('')}
        </div>`
     : `<div class="photo-placeholder">
