@@ -17,6 +17,7 @@ let presentationDrag = null;
 let presentationTurn = null;
 let presentationAnimationFrame = null;
 let presentationDragFrame = null;
+let presentationScrollY = 0;
 let currentBookIndex = 0;
 let bookDrag = null;
 let bookFlipTimer = null;
@@ -775,6 +776,9 @@ function startPresentation() {
     return;
   }
   currentPresentationIndex = 0;
+  presentationScrollY = window.scrollY;
+  document.body.style.top = `-${presentationScrollY}px`;
+  document.body.classList.add('presentation-open');
   el.appContainer.classList.add('hidden');
   el.presentationView.classList.remove('hidden');
   renderPresentationBook();
@@ -790,6 +794,9 @@ function stopPresentation() {
   presentationTurn = null;
   el.presentationView.classList.add('hidden');
   el.appContainer.classList.remove('hidden');
+  document.body.classList.remove('presentation-open');
+  document.body.style.removeProperty('top');
+  window.scrollTo(0, presentationScrollY);
   updatePresentationState();
 }
 
