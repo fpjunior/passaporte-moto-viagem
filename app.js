@@ -22,9 +22,8 @@ let currentBookIndex = 0;
 let bookDrag = null;
 let bookFlipTimer = null;
 let suppressBookClickUntil = 0;
-let pendingPhotoBase64 = null;
-let existingPhotoUrl = '';
-let photoRemoved = false;
+let pendingPhotoBase64List = [];
+let existingPhotoUrls = [];
 
 const el = {
   appContainer: document.getElementById('appContainer'),
@@ -71,7 +70,7 @@ const el = {
   notes: document.getElementById('notes'),
   tripPhoto: document.getElementById('tripPhoto'),
   photoPreviewWrap: document.getElementById('photoPreviewWrap'),
-  photoPreviewImg: document.getElementById('photoPreviewImg'),
+  photoPreviewList: document.getElementById('photoPreviewList'),
   photoSizeInfo: document.getElementById('photoSizeInfo'),
   formError: document.getElementById('formError'),
   btnSaveTrip: document.getElementById('btnSaveTrip'),
@@ -157,13 +156,48 @@ function closeProfileModal() {
 }
 
 /* ---------- VIAGENS (CACHE + SHEETS) ---------- */
+function parsePhotoUrls(value) {
+  if (Array.isArray(value)) {
+    return [...new Set(value.map(item => String(item || '').trim()).filter(Boolean))];
+  }
+  const raw = String(value || '').trim();
+  if (!raw) return [];
+  if (raw.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsePhotoUrls(parsed);
+    } catch (e) {}
+  }
+  if (raw.includes('|')) return parsePhotoUrls(raw.split('|'));
+  return [raw];
+}
+
+function tripPhotoUrls(trip) {
+  return parsePhotoUrls(trip?.photoUrls?.length ? trip.photoUrls : trip?.photoUrl);
+}
+
+function encodePhotoUrls(urls) {
+  const clean = parsePhotoUrls(urls);
+  if (clean.length <= 1) return clean[0] || '';
+  return JSON.stringify(clean);
+}
+
+function normalizeTripPhotos(trip) {
+  const photoUrls = tripPhotoUrls(trip);
+  return {
+    ...trip,
+    photoUrls,
+    photoUrl: photoUrls[0] || ''
+  };
+}
+
 function loadCache() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        trips = parsed.map(trip => ({ ...trip, state: normalizeState(trip.state) }));
+        trips = parsed.map(trip => normalizeTripPhotos({ ...trip, state: normalizeState(trip.state) }));
       }
     }
   } catch (e) {
@@ -244,13 +278,14 @@ function fetchTripsFromSheets() {
     if (res && res.ok && Array.isArray(res.trips)) {
       const currentTripId = trips[currentBookIndex]?.id;
       const previousBookIndex = currentBookIndex;
-      trips = res.trips.map(t => ({
+      trips = res.trips.map(t => normalizeTripPhotos({
         id: String(t.id),
         destination: t.destination || '',
         state: normalizeState(t.state),
         date: t.date ? String(t.date).slice(0, 10) : '',
         km: Number(t.km || 0),
         photoUrl: t.photoUrl || '',
+        photoUrls: t.photoUrls || t.photoUrl || '',
         notes: t.notes || '',
         updatedAt: t.updatedAt || ''
       }));
@@ -391,8 +426,13 @@ function escapeHtml(str) {
 }
 
 function renderPageHTML(trip, pageNum, isPresentation) {
-  const photoHtml = trip.photoUrl
-    ? `<img src="${escapeHtml(trip.photoUrl)}" alt="${escapeHtml(trip.destination)}" loading="lazy" />`
+  const photos = tripPhotoUrls(trip).slice(0, 4);
+  const photoHtml = photos.length
+    ? `<div class="photo-collage count-${photos.length}">
+         ${photos.map((photoUrl, index) => `
+           <img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(trip.destination)} — foto ${index + 1}" loading="lazy" />
+         `).join('')}
+       </div>`
     : `<div class="photo-placeholder">
          <span>Sem foto registrada</span>
          ${!isPresentation ? `<small style="opacity:0.75;">Toque para adicionar</small>` : ''}
@@ -404,7 +444,7 @@ function renderPageHTML(trip, pageNum, isPresentation) {
         <span class="page-title">${escapeHtml(trip.destination)} - ${escapeHtml(trip.state)}</span>
         <span class="page-num">Pág. ${pageNum}</span>
       </div>
-      <div class="photo-area ${!isPresentation && !trip.photoUrl ? 'clickable' : ''}" data-action="${!isPresentation && !trip.photoUrl ? 'edit' : ''}" data-id="${escapeHtml(trip.id)}">
+      <div class="photo-area ${!isPresentation && !photos.length ? 'clickable' : ''}" data-action="${!isPresentation && !photos.length ? 'edit' : ''}" data-id="${escapeHtml(trip.id)}">
         ${photoHtml}
         <div class="stamp-overlay">
           <span>CARIMBADO</span>
@@ -581,11 +621,38 @@ function showStateTrips(uf) {
   container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
+function renderPhotoPreview() {
+  const items = [
+    ...existingPhotoUrls.map((src, index) => ({ src, kind: 'existing', index })),
+    ...pendingPhotoBase64List.map((src, index) => ({ src, kind: 'pending', index }))
+  ];
+
+  el.photoPreviewList.innerHTML = items.map((item, position) => `
+    <figure class="photo-preview-item">
+      <img src="${escapeHtml(item.src)}" alt="Foto ${position + 1} da viagem" />
+      <button
+        type="button"
+        class="photo-preview-remove"
+        data-photo-kind="${item.kind}"
+        data-photo-index="${item.index}"
+        aria-label="Remover foto ${position + 1}"
+        title="Remover foto"
+      >×</button>
+    </figure>
+  `).join('');
+
+  const pendingKb = pendingPhotoBase64List.reduce((sum, photo) => sum + estimateBase64KB(photo), 0);
+  el.photoSizeInfo.textContent = items.length
+    ? `${items.length} de 4 fotos${pendingKb ? ` · novas prontas para envio (~${pendingKb} KB)` : ' · salvas no Drive'}`
+    : 'Nenhuma foto selecionada';
+  el.photoPreviewWrap.classList.toggle('hidden', items.length === 0);
+}
+
 function openModal(trip = null) {
   el.tripForm.reset();
   el.formError.classList.add('hidden');
-  pendingPhotoBase64 = null;
-  photoRemoved = false;
+  pendingPhotoBase64List = [];
+  existingPhotoUrls = [];
 
   if (trip) {
     el.modalTitle.textContent = 'Editar Viagem / Carimbo';
@@ -602,22 +669,13 @@ function openModal(trip = null) {
     el.date.value = trip.date || '';
     el.km.value = trip.km ?? '';
     el.notes.value = trip.notes || '';
-    existingPhotoUrl = trip.photoUrl || '';
-
-    if (existingPhotoUrl) {
-      el.photoPreviewImg.src = existingPhotoUrl;
-      el.photoSizeInfo.textContent = 'Foto atual salva no Drive';
-      el.photoPreviewWrap.classList.remove('hidden');
-    } else {
-      el.photoPreviewWrap.classList.add('hidden');
-    }
+    existingPhotoUrls = tripPhotoUrls(trip).slice(0, 4);
   } else {
     el.modalTitle.textContent = 'Nova Viagem / Carimbo';
     el.editingId.value = '';
-    existingPhotoUrl = '';
-    el.photoPreviewWrap.classList.add('hidden');
   }
 
+  renderPhotoPreview();
   el.tripModal.classList.remove('hidden');
 }
 
@@ -642,18 +700,19 @@ async function handleSaveTrip(e) {
   }
 
   const id = el.editingId.value || String(Date.now());
-  const finalPhotoUrl = photoRemoved ? '' : existingPhotoUrl;
+  const photosToUpload = [...pendingPhotoBase64List];
+  const localPhotoUrls = [...existingPhotoUrls, ...photosToUpload].slice(0, 4);
 
-  const localTrip = {
+  const localTrip = normalizeTripPhotos({
     id,
     destination,
     state,
     date,
     km,
-    photoUrl: pendingPhotoBase64 || finalPhotoUrl,
+    photoUrls: localPhotoUrls,
     notes,
     updatedAt: new Date().toISOString()
-  };
+  });
 
   const idx = trips.findIndex(t => String(t.id) === String(id));
   if (idx >= 0) {
@@ -671,6 +730,33 @@ async function handleSaveTrip(e) {
   showToast('Carimbo salvo! Enviando para o Drive/Sheets...');
 
   try {
+    const uploadedPhotoUrls = [...existingPhotoUrls];
+    let failedUploads = 0;
+
+    for (const photoBase64 of photosToUpload) {
+      const uploadRes = await postToSheets({
+        action: 'save',
+        trip: {
+          id,
+          destination,
+          state,
+          date,
+          km,
+          photoUrl: uploadedPhotoUrls[0] || '',
+          photoUrls: uploadedPhotoUrls,
+          photoBase64,
+          notes
+        }
+      });
+      const uploadedUrl = String(uploadRes.photoUrl || '').trim();
+      if (uploadedUrl && !uploadedUrl.startsWith('data:') && !uploadedPhotoUrls.includes(uploadedUrl)) {
+        uploadedPhotoUrls.push(uploadedUrl);
+      } else {
+        failedUploads += 1;
+      }
+    }
+
+    const finalPhotoUrls = uploadedPhotoUrls.slice(0, 4);
     const res = await postToSheets({
       action: 'save',
       trip: {
@@ -679,20 +765,31 @@ async function handleSaveTrip(e) {
         state,
         date,
         km,
-        photoUrl: finalPhotoUrl,
-        photoBase64: pendingPhotoBase64 || '',
+        photoUrl: encodePhotoUrls(finalPhotoUrls),
+        photoUrls: finalPhotoUrls,
+        photoBase64: '',
         notes
       }
     });
+
     const savedIdx = trips.findIndex(t => String(t.id) === String(id));
     if (savedIdx >= 0) {
-      trips[savedIdx].photoUrl = res.photoUrl || finalPhotoUrl;
-      trips[savedIdx].updatedAt = res.updatedAt || trips[savedIdx].updatedAt;
+      trips[savedIdx] = normalizeTripPhotos({
+        ...trips[savedIdx],
+        photoUrls: finalPhotoUrls,
+        updatedAt: res.updatedAt || trips[savedIdx].updatedAt
+      });
       saveCache();
       render();
     }
-    setSyncStatus('ok', 'Sincronizado');
-    showToast('Sincronizado com Google Sheets e Drive!');
+
+    if (failedUploads) {
+      setSyncStatus('error', 'Alguma foto não subiu');
+      showToast('Viagem salva, mas alguma foto não subiu para o Drive.');
+    } else {
+      setSyncStatus('ok', 'Sincronizado');
+      showToast('Sincronizado com Google Sheets e Drive!');
+    }
   } catch (err) {
     setSyncStatus('error', 'Erro ao sincronizar');
     showToast('Salvo localmente. Falha ao enviar ao Sheets.');
@@ -1312,27 +1409,46 @@ el.tripModal.addEventListener('click', e => {
 el.tripForm.addEventListener('submit', handleSaveTrip);
 
 el.tripPhoto.addEventListener('change', async e => {
-  const file = e.target.files[0];
-  if (!file) return;
+  const files = [...e.target.files];
+  if (!files.length) return;
+
+  const availableSlots = Math.max(0, 4 - existingPhotoUrls.length - pendingPhotoBase64List.length);
+  if (!availableSlots) {
+    el.formError.textContent = 'Cada viagem guarda até 4 fotos. Remova uma para trocar.';
+    el.formError.classList.remove('hidden');
+    e.target.value = '';
+    return;
+  }
+
   try {
-    const compressed = await compressImage(file, 720, 0.65);
-    pendingPhotoBase64 = compressed;
-    photoRemoved = false;
-    el.photoPreviewImg.src = compressed;
-    el.photoSizeInfo.textContent = `Pronta para envio (~${estimateBase64KB(compressed)} KB)`;
-    el.photoPreviewWrap.classList.remove('hidden');
+    el.formError.classList.add('hidden');
+    for (const file of files.slice(0, availableSlots)) {
+      const compressed = await compressImage(file, 1024, 0.68);
+      pendingPhotoBase64List.push(compressed);
+    }
+    if (files.length > availableSlots) {
+      el.formError.textContent = `Entraram ${availableSlots} foto(s); cada viagem guarda até 4.`;
+      el.formError.classList.remove('hidden');
+    }
+    renderPhotoPreview();
   } catch (err) {
     el.formError.textContent = err.message;
     el.formError.classList.remove('hidden');
+  } finally {
+    e.target.value = '';
   }
 });
 
-document.getElementById('btnRemovePhoto').addEventListener('click', () => {
-  pendingPhotoBase64 = null;
-  existingPhotoUrl = '';
-  photoRemoved = true;
-  el.tripPhoto.value = '';
-  el.photoPreviewWrap.classList.add('hidden');
+el.photoPreviewList.addEventListener('click', e => {
+  const button = e.target.closest('[data-photo-kind]');
+  if (!button) return;
+  const index = Number(button.dataset.photoIndex);
+  if (button.dataset.photoKind === 'existing') {
+    existingPhotoUrls.splice(index, 1);
+  } else {
+    pendingPhotoBase64List.splice(index, 1);
+  }
+  renderPhotoPreview();
 });
 
 el.gridBook.addEventListener('click', e => {

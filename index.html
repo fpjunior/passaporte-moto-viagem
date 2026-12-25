@@ -178,12 +178,11 @@
             <input id="km" type="number" min="0" required placeholder="140" />
           </div>
           <div class="full">
-            <label for="tripPhoto">Foto da Viagem (comprimida automaticamente p/ Drive)</label>
-            <input type="file" id="tripPhoto" accept="image/*" />
+            <label for="tripPhoto">Fotos da viagem (até 4, comprimidas automaticamente p/ Drive)</label>
+            <input type="file" id="tripPhoto" accept="image/*" multiple />
             <div class="photo-preview-wrap hidden" id="photoPreviewWrap">
-              <img id="photoPreviewImg" alt="Preview" />
-              <div style="flex:1; font-size:0.78rem; color:var(--muted);" id="photoSizeInfo">Foto selecionada</div>
-              <button type="button" class="danger" id="btnRemovePhoto" style="padding:6px 10px;">Remover</button>
+              <div class="photo-preview-list" id="photoPreviewList"></div>
+              <div style="font-size:0.78rem; color:var(--muted);" id="photoSizeInfo">Fotos selecionadas</div>
             </div>
           </div>
           <div class="full">
