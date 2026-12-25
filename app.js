@@ -155,7 +155,9 @@ function loadCache() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) trips = parsed;
+      if (Array.isArray(parsed)) {
+        trips = parsed.map(trip => ({ ...trip, state: normalizeState(trip.state) }));
+      }
     }
   } catch (e) {
     trips = [];
@@ -238,7 +240,7 @@ function fetchTripsFromSheets() {
       trips = res.trips.map(t => ({
         id: String(t.id),
         destination: t.destination || '',
-        state: String(t.state || '').toUpperCase(),
+        state: normalizeState(t.state),
         date: t.date ? String(t.date).slice(0, 10) : '',
         km: Number(t.km || 0),
         photoUrl: t.photoUrl || '',
@@ -283,7 +285,11 @@ function render() {
   el.statTrips.textContent = trips.length;
   const totalKm = trips.reduce((sum, t) => sum + (Number(t.km) || 0), 0);
   el.statKm.textContent = `${totalKm.toLocaleString('pt-BR')} km`;
-  const uniqueStates = new Set(trips.map(t => (t.state || '').toUpperCase()).filter(Boolean));
+  const uniqueStates = new Set(
+    trips
+      .map(t => normalizeState(t.state))
+      .filter(uf => BRAZIL_STATES.some(([stateUf]) => stateUf === uf))
+  );
   el.statStates.textContent = uniqueStates.size;
 
   if (trips.length === 0) {
@@ -424,6 +430,18 @@ const BRAZIL_STATES = [
   ['SP', 'São Paulo'], ['SE', 'Sergipe'], ['TO', 'Tocantins']
 ];
 
+function normalizeState(value) {
+  const raw = String(value || '').trim().toUpperCase();
+  if (!raw) return '';
+  if (BRAZIL_STATES.some(([uf]) => uf === raw)) return raw;
+
+  const plainRaw = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const found = BRAZIL_STATES.find(([, name]) => (
+    name.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') === plainRaw
+  ));
+  return found ? found[0] : raw;
+}
+
 function populateStateSelect() {
   const statesByName = [...BRAZIL_STATES].sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'));
   statesByName.forEach(([uf, name]) => {
@@ -452,7 +470,7 @@ function openStatsModal(action) {
   if (action === 'states') {
     const tripsByState = new Map();
     trips.forEach((trip, index) => {
-      const uf = String(trip.state || '').toUpperCase();
+      const uf = normalizeState(trip.state);
       if (!tripsByState.has(uf)) tripsByState.set(uf, []);
       tripsByState.get(uf).push({ trip, index });
     });
@@ -531,7 +549,7 @@ function showStateTrips(uf) {
   const stateName = BRAZIL_STATES.find(([stateUf]) => stateUf === uf)?.[1] || uf;
   const stateTrips = trips
     .map((trip, index) => ({ trip, index }))
-    .filter(({ trip }) => String(trip.state || '').toUpperCase() === uf);
+    .filter(({ trip }) => normalizeState(trip.state) === uf);
   const container = document.getElementById('stateTrips');
   if (!container) return;
 
@@ -554,7 +572,7 @@ function openModal(trip = null) {
     el.modalTitle.textContent = 'Editar Viagem / Carimbo';
     el.editingId.value = trip.id;
     el.destination.value = trip.destination || '';
-    const tripState = String(trip.state || '').trim().toUpperCase();
+    const tripState = normalizeState(trip.state);
     if (tripState && ![...el.state.options].some(option => option.value === tripState)) {
       const legacyOption = document.createElement('option');
       legacyOption.value = tripState;
@@ -593,7 +611,7 @@ async function handleSaveTrip(e) {
   el.formError.classList.add('hidden');
 
   const destination = el.destination.value.trim();
-  const state = el.state.value.trim().toUpperCase();
+  const state = normalizeState(el.state.value);
   const date = el.date.value;
   const km = Number(el.km.value);
   const notes = el.notes.value.trim();

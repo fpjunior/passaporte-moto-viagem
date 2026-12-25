@@ -953,6 +953,7 @@ button.danger {
   width: 100%;
   max-width: 540px;
   max-height: 92vh;
+  overflow-x: hidden;
   overflow-y: auto;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1223,7 +1224,7 @@ button.danger {
 
 .form-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -1237,7 +1238,7 @@ button.danger {
 
 @media (max-width: 520px) {
   .form-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1259,6 +1260,21 @@ input, textarea, select {
   padding: 9px 10px;
   font-size: 0.9rem;
   font-family: inherit;
+}
+
+/* No celular, o campo de data tem largura própria e precisa ser contido. */
+input[type="date"] {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+@media (max-width: 520px) {
+  input[type="date"] {
+    -webkit-appearance: none;
+    appearance: none;
+  }
 }
 
 textarea {
