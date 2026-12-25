@@ -43,22 +43,41 @@
       </div>
     </header>
 
-    <section class="stats">
-      <div class="stat-card">
-        <div class="stat-label">Viagens</div>
-        <div class="stat-value" id="statTrips">0</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Total Rodado</div>
-        <div class="stat-value" id="statKm">0 km</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Estados</div>
-        <div class="stat-value" id="statStates">0</div>
-      </div>
+    <section class="stats" aria-label="Resumo do passaporte">
+      <button type="button" class="stat-card" data-stat-action="trips" aria-label="Ver viagens">
+        <span class="stat-label">Viagens</span>
+        <span class="stat-value" id="statTrips">0</span>
+      </button>
+      <button type="button" class="stat-card" data-stat-action="km" aria-label="Ver resumo de quilômetros rodados">
+        <span class="stat-label">Total Rodado</span>
+        <span class="stat-value" id="statKm">0 km</span>
+      </button>
+      <button type="button" class="stat-card" data-stat-action="states" aria-label="Ver estados visitados">
+        <span class="stat-label">Estados</span>
+        <span class="stat-value" id="statStates">0</span>
+      </button>
     </section>
 
-    <div class="passport-book" id="gridBook"></div>
+    <section class="book-shell" aria-label="Páginas das viagens">
+      <div class="passport-book" id="gridBook" aria-live="polite"></div>
+      <div class="book-nav hidden" id="bookNav">
+        <button type="button" class="secondary book-nav-btn" id="btnBookPrev" aria-label="Página anterior">‹ Anterior</button>
+        <span class="book-indicator" id="bookIndicator">Página 1 de 1</span>
+        <button type="button" class="secondary book-nav-btn" id="btnBookNext" aria-label="Próxima página">Próxima ›</button>
+      </div>
+      <p class="book-hint hidden" id="bookHint">Arraste a página para folhear</p>
+    </section>
+  </div>
+
+  <!-- Telinha aberta pelos cards de resumo -->
+  <div class="modal-backdrop hidden" id="statsModal">
+    <div class="modal-card stats-modal-card" role="dialog" aria-modal="true" aria-labelledby="statsModalTitle">
+      <div class="modal-head">
+        <h2 id="statsModalTitle">Resumo</h2>
+        <button type="button" class="modal-close" id="btnCloseStatsModal" aria-label="Fechar">X</button>
+      </div>
+      <div id="statsModalContent"></div>
+    </div>
   </div>
 
   <!-- Modal Perfil do Piloto -->

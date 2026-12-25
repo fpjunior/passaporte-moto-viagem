@@ -13,6 +13,10 @@ let pendingProfilePhoto = null;
 let profilePhotoRemoved = false;
 
 let currentPresentationIndex = 0;
+let currentBookIndex = 0;
+let bookDrag = null;
+let bookFlipTimer = null;
+let suppressBookClickUntil = 0;
 let pendingPhotoBase64 = null;
 let existingPhotoUrl = '';
 let photoRemoved = false;
@@ -41,6 +45,14 @@ const el = {
   statKm: document.getElementById('statKm'),
   statStates: document.getElementById('statStates'),
   gridBook: document.getElementById('gridBook'),
+  bookNav: document.getElementById('bookNav'),
+  bookIndicator: document.getElementById('bookIndicator'),
+  bookHint: document.getElementById('bookHint'),
+  btnBookPrev: document.getElementById('btnBookPrev'),
+  btnBookNext: document.getElementById('btnBookNext'),
+  statsModal: document.getElementById('statsModal'),
+  statsModalTitle: document.getElementById('statsModalTitle'),
+  statsModalContent: document.getElementById('statsModalContent'),
   // Trip Modal
   tripModal: document.getElementById('tripModal'),
   modalTitle: document.getElementById('modalTitle'),
@@ -218,6 +230,8 @@ function fetchTripsFromSheets() {
     script.remove();
 
     if (res && res.ok && Array.isArray(res.trips)) {
+      const currentTripId = trips[currentBookIndex]?.id;
+      const previousBookIndex = currentBookIndex;
       trips = res.trips.map(t => ({
         id: String(t.id),
         destination: t.destination || '',
@@ -228,6 +242,8 @@ function fetchTripsFromSheets() {
         notes: t.notes || '',
         updatedAt: t.updatedAt || ''
       }));
+      const syncedIndex = trips.findIndex(t => String(t.id) === String(currentTripId));
+      currentBookIndex = syncedIndex >= 0 ? syncedIndex : Math.min(previousBookIndex, Math.max(trips.length - 1, 0));
       saveCache();
       render();
       setSyncStatus('ok', 'Sincronizado');
@@ -268,11 +284,86 @@ function render() {
   el.statStates.textContent = uniqueStates.size;
 
   if (trips.length === 0) {
+    currentBookIndex = 0;
     el.gridBook.innerHTML = `<div class="empty-state">Nenhuma viagem registrada ainda. Clique em <strong>+ Adicionar Viagem</strong> para criar o primeiro carimbo.</div>`;
+    el.bookNav.classList.add('hidden');
+    el.bookHint.classList.add('hidden');
     return;
   }
 
-  el.gridBook.innerHTML = trips.map((t, idx) => renderPageHTML(t, idx + 1, false)).join('');
+  currentBookIndex = Math.min(Math.max(currentBookIndex, 0), trips.length - 1);
+  el.gridBook.innerHTML = trips.map((t, idx) => {
+    const pageHtml = renderPageHTML(t, idx + 1, false)
+      .replace('class="page"', 'class="page book-page-front"');
+    return `
+      <article class="book-leaf" data-book-index="${idx}" aria-label="Viagem ${idx + 1} de ${trips.length}: ${escapeHtml(t.destination)} - ${escapeHtml(t.state)}">
+        ${pageHtml}
+        <div class="book-page-back" aria-hidden="true">
+          <span>ZÉS DO ASFALTO</span>
+          <small>Página ${idx + 1}</small>
+        </div>
+      </article>
+    `;
+  }).join('');
+  updateBookState();
+}
+
+function bookLeafState(index) {
+  if (index < currentBookIndex) return 'is-before';
+  if (index === currentBookIndex) return 'is-current';
+  if (index === currentBookIndex + 1) return 'is-next';
+  return 'is-after';
+}
+
+function updateBookState(keepLeafIndex = null) {
+  const leaves = el.gridBook.querySelectorAll('.book-leaf');
+  leaves.forEach((leaf, index) => {
+    leaf.classList.remove('is-before', 'is-current', 'is-next', 'is-after', 'is-dragging');
+    leaf.classList.add(bookLeafState(index));
+    leaf.style.removeProperty('transform');
+    leaf.style.removeProperty('--flip-shade');
+
+    if (index === keepLeafIndex) {
+      leaf.style.zIndex = '100';
+    } else if (index < currentBookIndex) {
+      leaf.style.zIndex = String(index + 1);
+    } else if (index === currentBookIndex) {
+      leaf.style.zIndex = String(trips.length + 2);
+    } else if (index === currentBookIndex + 1) {
+      leaf.style.zIndex = String(trips.length + 1);
+    } else {
+      leaf.style.zIndex = String(Math.max(1, trips.length - index));
+    }
+
+    const isCurrent = index === currentBookIndex;
+    leaf.toggleAttribute('inert', !isCurrent);
+    leaf.setAttribute('aria-hidden', String(!isCurrent));
+  });
+
+  const hasTrips = trips.length > 0;
+  el.bookNav.classList.toggle('hidden', !hasTrips);
+  el.bookHint.classList.toggle('hidden', trips.length <= 1);
+  el.bookIndicator.textContent = hasTrips ? `Página ${currentBookIndex + 1} de ${trips.length}` : 'Página 0 de 0';
+  el.btnBookPrev.disabled = currentBookIndex <= 0;
+  el.btnBookNext.disabled = currentBookIndex >= trips.length - 1;
+}
+
+function goToBookPage(index) {
+  if (trips.length === 0) return;
+  const nextIndex = Math.min(Math.max(index, 0), trips.length - 1);
+  if (nextIndex === currentBookIndex) {
+    updateBookState();
+    return;
+  }
+
+  const turningLeafIndex = nextIndex > currentBookIndex ? currentBookIndex : nextIndex;
+  currentBookIndex = nextIndex;
+  updateBookState(turningLeafIndex);
+
+  clearTimeout(bookFlipTimer);
+  bookFlipTimer = setTimeout(() => {
+    if (!bookDrag) updateBookState();
+  }, 620);
 }
 
 function escapeHtml(str) {
@@ -316,6 +407,124 @@ function renderPageHTML(trip, pageNum, isPresentation) {
       ` : ''}
     </div>
   `;
+}
+
+const BRAZIL_STATES = [
+  ['AC', 'Acre'], ['AL', 'Alagoas'], ['AP', 'Amapá'], ['AM', 'Amazonas'],
+  ['BA', 'Bahia'], ['CE', 'Ceará'], ['DF', 'Distrito Federal'], ['ES', 'Espírito Santo'],
+  ['GO', 'Goiás'], ['MA', 'Maranhão'], ['MT', 'Mato Grosso'], ['MS', 'Mato Grosso do Sul'],
+  ['MG', 'Minas Gerais'], ['PA', 'Pará'], ['PB', 'Paraíba'], ['PR', 'Paraná'],
+  ['PE', 'Pernambuco'], ['PI', 'Piauí'], ['RJ', 'Rio de Janeiro'], ['RN', 'Rio Grande do Norte'],
+  ['RS', 'Rio Grande do Sul'], ['RO', 'Rondônia'], ['RR', 'Roraima'], ['SC', 'Santa Catarina'],
+  ['SP', 'São Paulo'], ['SE', 'Sergipe'], ['TO', 'Tocantins']
+];
+
+function statsTripItemHTML(trip, index) {
+  return `
+    <button type="button" class="stats-trip-item" data-stats-trip-index="${index}">
+      <span>
+        ${escapeHtml(trip.destination)} - ${escapeHtml(trip.state)}
+        <small>Página ${index + 1} · ${escapeHtml(formatDateBR(trip.date))}</small>
+      </span>
+      <span class="stats-trip-km">${Number(trip.km || 0).toLocaleString('pt-BR')} km</span>
+    </button>
+  `;
+}
+
+function openStatsModal(action) {
+  if (action === 'states') {
+    const tripsByState = new Map();
+    trips.forEach((trip, index) => {
+      const uf = String(trip.state || '').toUpperCase();
+      if (!tripsByState.has(uf)) tripsByState.set(uf, []);
+      tripsByState.get(uf).push({ trip, index });
+    });
+    const visitedCount = BRAZIL_STATES.filter(([uf]) => tripsByState.has(uf)).length;
+
+    el.statsModalTitle.textContent = 'Estados carimbados';
+    el.statsModalContent.innerHTML = `
+      <div class="stats-summary">
+        <strong>${visitedCount} de 27 estados</strong>
+        <span>${27 - visitedCount} ainda esperando estrada</span>
+      </div>
+      <div class="states-progress" aria-hidden="true"><span style="width:${(visitedCount / 27) * 100}%"></span></div>
+      <div class="states-grid">
+        ${BRAZIL_STATES.map(([uf, name]) => {
+          const stateTrips = tripsByState.get(uf) || [];
+          const visited = stateTrips.length > 0;
+          return `
+            <button type="button" class="state-cell ${visited ? 'visited' : ''}" ${visited ? `data-state-uf="${uf}"` : 'disabled'} aria-label="${escapeHtml(name)}${visited ? ', carimbado' : ', ainda não visitado'}">
+              <span class="state-uf">${uf}</span>
+              <span class="state-name">${escapeHtml(name)}</span>
+              ${visited ? `<span class="state-count">${stateTrips.length} ${stateTrips.length === 1 ? 'viagem' : 'viagens'}</span>` : ''}
+            </button>
+          `;
+        }).join('')}
+      </div>
+      <div class="state-trips" id="stateTrips">
+        <p class="stats-empty">Toque num estado carimbado para ver as viagens feitas para lá.</p>
+      </div>
+    `;
+  } else if (action === 'km') {
+    const totalKm = trips.reduce((sum, t) => sum + (Number(t.km) || 0), 0);
+    const averageKm = trips.length ? Math.round(totalKm / trips.length) : 0;
+    const longestTrip = trips.reduce((longest, trip) => (
+      !longest || Number(trip.km || 0) > Number(longest.km || 0) ? trip : longest
+    ), null);
+    const ranking = trips
+      .map((trip, index) => ({ trip, index }))
+      .sort((a, b) => Number(b.trip.km || 0) - Number(a.trip.km || 0))
+      .slice(0, 5);
+
+    el.statsModalTitle.textContent = 'Quilômetros rodados';
+    el.statsModalContent.innerHTML = trips.length ? `
+      <div class="km-summary-grid">
+        <div class="km-summary-item"><span>Total</span><strong>${totalKm.toLocaleString('pt-BR')} km</strong></div>
+        <div class="km-summary-item"><span>Média por viagem</span><strong>${averageKm.toLocaleString('pt-BR')} km</strong></div>
+        <div class="km-summary-item"><span>Maior viagem</span><strong>${Number(longestTrip.km || 0).toLocaleString('pt-BR')} km</strong></div>
+      </div>
+      <div class="km-ranking">
+        <h3>Viagens mais longas</h3>
+        <div class="stats-trip-list">
+          ${ranking.map(({ trip, index }) => statsTripItemHTML(trip, index)).join('')}
+        </div>
+      </div>
+    ` : '<p class="stats-empty">Nenhuma viagem registrada ainda.</p>';
+  } else {
+    el.statsModalTitle.textContent = 'Viagens';
+    el.statsModalContent.innerHTML = trips.length ? `
+      <div class="stats-summary">
+        <strong>${trips.length} ${trips.length === 1 ? 'viagem' : 'viagens'}</strong>
+        <span>Toque para abrir a página</span>
+      </div>
+      <div class="stats-trip-list">
+        ${trips.map((trip, index) => statsTripItemHTML(trip, index)).join('')}
+      </div>
+    ` : '<p class="stats-empty">Nenhuma viagem registrada ainda.</p>';
+  }
+
+  el.statsModal.classList.remove('hidden');
+}
+
+function closeStatsModal() {
+  el.statsModal.classList.add('hidden');
+}
+
+function showStateTrips(uf) {
+  const stateName = BRAZIL_STATES.find(([stateUf]) => stateUf === uf)?.[1] || uf;
+  const stateTrips = trips
+    .map((trip, index) => ({ trip, index }))
+    .filter(({ trip }) => String(trip.state || '').toUpperCase() === uf);
+  const container = document.getElementById('stateTrips');
+  if (!container) return;
+
+  container.innerHTML = `
+    <h3>${escapeHtml(stateName)} (${escapeHtml(uf)})</h3>
+    <div class="stats-trip-list">
+      ${stateTrips.map(({ trip, index }) => statsTripItemHTML(trip, index)).join('')}
+    </div>
+  `;
+  container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function openModal(trip = null) {
@@ -386,8 +595,13 @@ async function handleSaveTrip(e) {
   };
 
   const idx = trips.findIndex(t => String(t.id) === String(id));
-  if (idx >= 0) trips[idx] = localTrip;
-  else trips.push(localTrip);
+  if (idx >= 0) {
+    trips[idx] = localTrip;
+    currentBookIndex = idx;
+  } else {
+    trips.push(localTrip);
+    currentBookIndex = trips.length - 1;
+  }
 
   saveCache();
   render();
@@ -429,7 +643,10 @@ async function handleDeleteTrip(id) {
   if (!target) return;
   if (!confirm(`Remover a viagem "${target.destination} - ${target.state}"?`)) return;
 
+  const deletedIndex = trips.findIndex(t => String(t.id) === String(id));
   trips = trips.filter(t => String(t.id) !== String(id));
+  if (deletedIndex >= 0 && deletedIndex < currentBookIndex) currentBookIndex -= 1;
+  currentBookIndex = Math.min(Math.max(currentBookIndex, 0), Math.max(trips.length - 1, 0));
   saveCache();
   render();
   setSyncStatus('syncing', 'Removendo...');
@@ -552,6 +769,136 @@ document.getElementById('btnPrevPage').addEventListener('click', prevPage);
 document.getElementById('btnNextPage').addEventListener('click', nextPage);
 document.getElementById('edgeLeft').addEventListener('click', prevPage);
 document.getElementById('edgeRight').addEventListener('click', nextPage);
+el.btnBookPrev.addEventListener('click', () => goToBookPage(currentBookIndex - 1));
+el.btnBookNext.addEventListener('click', () => goToBookPage(currentBookIndex + 1));
+
+// Cards de resumo: viagens, quilômetros e estados.
+document.querySelectorAll('[data-stat-action]').forEach(card => {
+  card.addEventListener('click', () => openStatsModal(card.dataset.statAction));
+});
+document.getElementById('btnCloseStatsModal').addEventListener('click', closeStatsModal);
+el.statsModal.addEventListener('click', e => {
+  if (e.target === el.statsModal) closeStatsModal();
+
+  const stateButton = e.target.closest('[data-state-uf]');
+  if (stateButton) {
+    showStateTrips(stateButton.dataset.stateUf);
+    return;
+  }
+
+  const tripButton = e.target.closest('[data-stats-trip-index]');
+  if (tripButton) {
+    const index = Number(tripButton.dataset.statsTripIndex);
+    closeStatsModal();
+    goToBookPage(index);
+    el.gridBook.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+});
+
+// Folhear o livro da tela principal arrastando a página.
+el.gridBook.addEventListener('pointerdown', e => {
+  if (trips.length <= 1 || e.button > 0) return;
+  if (e.target.closest('button, a, input, textarea, select, [data-action]')) return;
+
+  bookDrag = {
+    pointerId: e.pointerId,
+    startX: e.clientX,
+    startY: e.clientY,
+    lastX: e.clientX,
+    startTime: performance.now(),
+    direction: null,
+    leaf: null,
+    leafIndex: null,
+    progress: 0,
+    cancelled: false
+  };
+  el.gridBook.setPointerCapture?.(e.pointerId);
+});
+
+el.gridBook.addEventListener('pointermove', e => {
+  if (!bookDrag || e.pointerId !== bookDrag.pointerId || bookDrag.cancelled) return;
+
+  const dx = e.clientX - bookDrag.startX;
+  const dy = e.clientY - bookDrag.startY;
+  bookDrag.lastX = e.clientX;
+
+  if (!bookDrag.direction) {
+    if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx) * 1.15) {
+      bookDrag.cancelled = true;
+      return;
+    }
+    if (Math.abs(dx) < 9 || Math.abs(dx) < Math.abs(dy) * 1.15) return;
+
+    bookDrag.direction = dx < 0 ? 'next' : 'prev';
+    bookDrag.leafIndex = bookDrag.direction === 'next' ? currentBookIndex : currentBookIndex - 1;
+    bookDrag.leaf = el.gridBook.querySelector(`[data-book-index="${bookDrag.leafIndex}"]`);
+
+    if (!bookDrag.leaf) {
+      // Sem página nessa direção: a atual só resiste um pouquinho.
+      bookDrag.leafIndex = currentBookIndex;
+      bookDrag.leaf = el.gridBook.querySelector(`[data-book-index="${currentBookIndex}"]`);
+      bookDrag.blocked = true;
+    }
+    bookDrag.leaf?.classList.add('is-dragging');
+    if (bookDrag.leaf) bookDrag.leaf.style.zIndex = '100';
+  }
+
+  if (!bookDrag.leaf) return;
+  e.preventDefault();
+
+  const width = Math.max(el.gridBook.clientWidth, 1);
+  if (bookDrag.blocked) {
+    const resistedAngle = Math.max(-9, Math.min(9, (dx / width) * 28));
+    bookDrag.leaf.style.transform = `rotateY(${resistedAngle}deg)`;
+    bookDrag.progress = 0;
+    return;
+  }
+
+  if (bookDrag.direction === 'next') {
+    bookDrag.progress = Math.min(1, Math.max(0, -dx / (width * 0.72)));
+    bookDrag.leaf.style.transform = `rotateY(${-180 * bookDrag.progress}deg)`;
+  } else {
+    bookDrag.progress = Math.min(1, Math.max(0, dx / (width * 0.72)));
+    bookDrag.leaf.style.transform = `rotateY(${-180 + (180 * bookDrag.progress)}deg)`;
+  }
+  bookDrag.leaf.style.setProperty('--flip-shade', String(Math.sin(bookDrag.progress * Math.PI) * 0.34));
+});
+
+function finishBookDrag(e) {
+  if (!bookDrag || e.pointerId !== bookDrag.pointerId) return;
+
+  const drag = bookDrag;
+  bookDrag = null;
+  const dx = drag.lastX - drag.startX;
+  const elapsed = Math.max(performance.now() - drag.startTime, 1);
+  const velocity = Math.abs(dx) / elapsed;
+  const shouldTurn = !drag.cancelled && !drag.blocked && drag.direction &&
+    (drag.progress > 0.32 || (Math.abs(dx) > 38 && velocity > 0.45));
+
+  if (Math.abs(dx) > 10) suppressBookClickUntil = Date.now() + 350;
+  drag.leaf?.classList.remove('is-dragging');
+
+  requestAnimationFrame(() => {
+    if (shouldTurn) {
+      const targetIndex = drag.direction === 'next' ? currentBookIndex + 1 : currentBookIndex - 1;
+      currentBookIndex = Math.min(Math.max(targetIndex, 0), trips.length - 1);
+      updateBookState(drag.leafIndex);
+      clearTimeout(bookFlipTimer);
+      bookFlipTimer = setTimeout(() => {
+        if (!bookDrag) updateBookState();
+      }, 620);
+    } else {
+      updateBookState(drag.leafIndex);
+      clearTimeout(bookFlipTimer);
+      bookFlipTimer = setTimeout(() => {
+        if (!bookDrag) updateBookState();
+      }, 620);
+    }
+  });
+}
+
+el.gridBook.addEventListener('pointerup', finishBookDrag);
+el.gridBook.addEventListener('pointercancel', finishBookDrag);
 
 document.getElementById('btnExport').addEventListener('click', () => {
   const blob = new Blob([JSON.stringify({ profile, trips }, null, 2)], { type: 'application/json' });
@@ -594,6 +941,7 @@ document.getElementById('btnRemovePhoto').addEventListener('click', () => {
 });
 
 el.gridBook.addEventListener('click', e => {
+  if (Date.now() < suppressBookClickUntil) return;
   const target = e.target.closest('[data-action]');
   if (!target) return;
   const action = target.dataset.action;
@@ -623,9 +971,17 @@ document.addEventListener('keydown', e => {
     if (!el.presentationView.classList.contains('hidden')) stopPresentation();
     if (!el.tripModal.classList.contains('hidden')) closeModal();
     if (!el.profileModal.classList.contains('hidden')) closeProfileModal();
+    if (!el.statsModal.classList.contains('hidden')) closeStatsModal();
   } else if (!el.presentationView.classList.contains('hidden')) {
     if (e.key === 'ArrowRight') nextPage();
     if (e.key === 'ArrowLeft') prevPage();
+  } else if (
+    el.tripModal.classList.contains('hidden') &&
+    el.profileModal.classList.contains('hidden') &&
+    el.statsModal.classList.contains('hidden')
+  ) {
+    if (e.key === 'ArrowRight') goToBookPage(currentBookIndex + 1);
+    if (e.key === 'ArrowLeft') goToBookPage(currentBookIndex - 1);
   }
 });
 
