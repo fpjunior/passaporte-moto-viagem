@@ -700,6 +700,12 @@ function prevPage() {
 
 // Eventos do Perfil
 el.pilotAvatar.addEventListener('click', openProfileModal);
+el.pilotAvatar.addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    openProfileModal();
+  }
+});
 document.getElementById('btnEditProfile').addEventListener('click', openProfileModal);
 document.getElementById('btnCloseProfileModal').addEventListener('click', closeProfileModal);
 document.getElementById('btnCancelProfileModal').addEventListener('click', closeProfileModal);

@@ -10,29 +10,48 @@
   <div class="container" id="appContainer">
     <header class="pilot-header">
       <div class="pilot-card">
-        <div class="pilot-avatar" id="pilotAvatar" title="Toque para editar perfil">
-          <img id="pilotAvatarImg" class="hidden" alt="Foto do piloto" />
-          <span id="pilotAvatarPlaceholder">🏍️</span>
+        <div class="pilot-photo-wrap">
+          <div class="pilot-avatar" id="pilotAvatar" title="Toque para editar perfil" role="button" tabindex="0" aria-label="Editar foto e dados do piloto">
+            <img id="pilotAvatarImg" class="hidden" alt="Foto do piloto" />
+            <span id="pilotAvatarPlaceholder" aria-hidden="true">🏍️</span>
+          </div>
+          <span class="pilot-photo-edit" aria-hidden="true">✎</span>
         </div>
+
         <div class="pilot-info">
-          <div class="pilot-top-row">
-            <h1 id="pilotName">Seu Nome</h1>
-            <span class="sync-badge syncing" id="syncBadge">
-              <span class="sync-dot"></span>
-              <span id="syncText">Sincronizando...</span>
-            </span>
+          <p class="pilot-eyebrow">Passaporte do piloto</p>
+          <h1 id="pilotName">Seu Nome</h1>
+          <div class="pilot-lines">
+            <p class="pilot-line pilot-bike-line"><span id="pilotBike">Não informada</span></p>
+            <p class="pilot-line pilot-blood-line">Tipo sanguíneo <span id="pilotBlood">--</span></p>
           </div>
-          <div class="pilot-meta">
-            <span class="pilot-pill"><strong>Moto:</strong> <span id="pilotBike">Não informada</span></span>
-            <span class="pilot-pill blood-pill"><strong>Sangue:</strong> <span id="pilotBlood">--</span></span>
-          </div>
+          <p class="sync-badge syncing" id="syncBadge">
+            <span class="sync-dot"></span>
+            <span id="syncText">Sincronizando...</span>
+          </p>
         </div>
+
         <div class="menu-wrap pilot-menu">
-          <button class="secondary btn-icon" id="btnSettingsMenu" title="Configurações" aria-expanded="false">⚙️</button>
+          <button class="btn-icon settings-button" id="btnSettingsMenu" title="Configurações" aria-label="Abrir configurações" aria-expanded="false">
+            <svg class="settings-gear" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2Z" />
+              <path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-2.6-1.5L14 2.5h-4L9.6 5a7.7 7.7 0 0 0-2.6 1.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.7 7.7 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6Z" />
+            </svg>
+          </button>
           <div class="dropdown-menu hidden" id="settingsMenu">
-            <button type="button" class="dropdown-item" id="btnEditProfile">👤 Editar perfil</button>
-            <button type="button" class="dropdown-item" id="btnRefresh">🔄 Atualizar dados</button>
-            <button type="button" class="dropdown-item" id="btnExport">💾 Exportar JSON</button>
+            <p class="dropdown-title">Configurações</p>
+            <button type="button" class="dropdown-item" id="btnEditProfile">
+              <span>Editar perfil</span>
+              <small>Foto, moto e tipo sanguíneo</small>
+            </button>
+            <button type="button" class="dropdown-item" id="btnRefresh">
+              <span>Atualizar dados</span>
+              <small>Buscar viagens novamente</small>
+            </button>
+            <button type="button" class="dropdown-item" id="btnExport">
+              <span>Exportar JSON</span>
+              <small>Salvar uma cópia das viagens</small>
+            </button>
           </div>
         </div>
       </div>

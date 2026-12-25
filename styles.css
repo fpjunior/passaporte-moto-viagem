@@ -46,99 +46,218 @@ body {
 }
 
 .pilot-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  background: linear-gradient(135deg, #211c17 0%, #191511 100%);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 14px;
   position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 18px;
+  min-height: 176px;
+  padding: 18px 54px 18px 18px;
+  overflow: visible;
+  border: 1px solid rgba(201, 151, 70, 0.42);
+  border-radius: 20px 24px 24px 20px;
+  background:
+    radial-gradient(circle at 88% 8%, rgba(201, 151, 70, 0.16), transparent 34%),
+    radial-gradient(circle at 8% 110%, rgba(138, 86, 30, 0.16), transparent 42%),
+    repeating-linear-gradient(115deg, rgba(255,255,255,0.018) 0 1px, transparent 1px 7px),
+    linear-gradient(135deg, #2a2118 0%, #1c1611 58%, #14100c 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(243, 237, 228, 0.035),
+    inset 14px 0 24px rgba(0, 0, 0, 0.24),
+    0 16px 34px rgba(0, 0, 0, 0.34);
+}
+
+.pilot-card::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border: 1px solid rgba(201, 151, 70, 0.18);
+  border-radius: 14px 18px 18px 14px;
+  pointer-events: none;
+}
+
+.pilot-card::after {
+  content: "ZÉS DO ASFALTO";
+  position: absolute;
+  right: 18px;
+  bottom: 12px;
+  color: rgba(201, 151, 70, 0.13);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  transform: rotate(-4deg);
+  pointer-events: none;
+}
+
+.pilot-photo-wrap {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  align-self: center;
+  padding: 5px;
+  border: 1px solid rgba(201, 151, 70, 0.55);
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(201,151,70,0.24), rgba(255,255,255,0.04));
+  box-shadow: 0 12px 24px rgba(0,0,0,0.34), inset 0 0 0 1px rgba(255,255,255,0.05);
+  transform: rotate(-1.2deg);
 }
 
 .pilot-avatar {
-  width: 60px;
-  height: 60px;
-  min-width: 60px;
-  border-radius: 50%;
-  border: 2px solid var(--gold);
-  background: var(--surface-2);
+  width: 118px;
+  height: 142px;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 50% 28%, rgba(201,151,70,0.22), transparent 42%),
+    var(--surface-2);
   cursor: pointer;
-  font-size: 1.5rem;
+  font-size: 2.6rem;
+  outline: none;
+}
+
+.pilot-avatar:focus-visible {
+  box-shadow: 0 0 0 3px rgba(201, 151, 70, 0.45);
 }
 
 .pilot-avatar img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 28%;
   display: block;
 }
 
+.pilot-photo-edit {
+  position: absolute;
+  right: -7px;
+  bottom: -7px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #211a13;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #e4bd72, var(--gold));
+  color: #211a13;
+  font-size: 0.92rem;
+  font-weight: 900;
+  box-shadow: 0 6px 14px rgba(0,0,0,0.36);
+  pointer-events: none;
+}
+
 .pilot-info {
+  position: relative;
+  z-index: 2;
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  justify-content: center;
+  padding-block: 4px;
 }
 
-.pilot-top-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+.pilot-eyebrow {
+  margin: 0 0 5px;
+  color: rgba(228, 189, 114, 0.82);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
 }
 
 .pilot-info h1 {
-  font-size: 1.2rem;
-  color: var(--gold);
-  letter-spacing: 0.3px;
-  line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-}
-
-.pilot-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.pilot-pill {
-  font-size: 0.76rem;
-  color: var(--text);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  padding: 4px 10px;
-  border-radius: 999px;
-  white-space: nowrap;
-}
-
-.pilot-pill strong {
-  color: var(--muted);
-  font-weight: 600;
-}
-
-.blood-pill {
-  border-color: #6e3127;
-  background: rgba(184, 74, 57, 0.14);
-}
-
-.blood-pill span {
-  color: #f4a497;
+  margin: 0;
+  color: #f2d492;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.55rem, 6vw, 2.15rem);
   font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
 }
 
-/* Engrenagem alinhada sem sobrepor */
+.pilot-lines {
+  margin-top: 13px;
+  padding-top: 11px;
+  border-top: 1px solid rgba(201, 151, 70, 0.22);
+}
+
+.pilot-line {
+  margin: 0;
+  color: rgba(243, 237, 228, 0.88);
+  font-size: 0.94rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.pilot-bike-line {
+  font-weight: 650;
+}
+
+.pilot-bike-line::before {
+  content: "Moto · ";
+  color: rgba(228, 189, 114, 0.78);
+  font-weight: 750;
+}
+
+.pilot-blood-line {
+  margin-top: 2px;
+  color: rgba(243, 237, 228, 0.66);
+  font-size: 0.86rem;
+}
+
+.pilot-blood-line span {
+  color: #f0b1a4;
+  font-weight: 800;
+}
+
+/* Engrenagem como botão de latão no canto da capa */
 .pilot-menu {
-  align-self: flex-start;
-  flex-shrink: 0;
+  position: absolute;
+  z-index: 5;
+  top: 14px;
+  right: 14px;
+}
+
+.settings-button {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(228, 189, 114, 0.52);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255,255,255,0.2), transparent 34%),
+    linear-gradient(145deg, #3a2d1d, #211a13);
+  color: #e4bd72;
+  box-shadow: 0 8px 18px rgba(0,0,0,0.34), inset 0 0 0 3px rgba(201,151,70,0.08);
+}
+
+.settings-button:hover,
+.settings-button:focus-visible {
+  border-color: rgba(228, 189, 114, 0.9);
+  color: #f2d492;
+  outline: none;
+}
+
+.settings-gear {
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linejoin: round;
+  transition: transform 0.45s cubic-bezier(0.22, 0.72, 0.24, 1);
+}
+
+.settings-button:hover .settings-gear,
+.settings-button:focus-visible .settings-gear,
+.settings-button[aria-expanded="true"] .settings-gear {
+  transform: rotate(72deg);
 }
 
 .action-bar {
@@ -154,34 +273,76 @@ body {
   text-overflow: ellipsis;
 }
 
-/* Badge de Sincronização */
+/* Estado de sincronização em texto, sem cara de etiqueta */
 .sync-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.68rem;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  gap: 7px;
+  width: fit-content;
+  margin: 12px 0 0;
   color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
   white-space: nowrap;
 }
 
 .sync-dot {
   width: 7px;
   height: 7px;
+  flex: 0 0 auto;
   border-radius: 50%;
   background: var(--muted);
+  box-shadow: 0 0 0 3px rgba(255,255,255,0.04);
 }
 
 .sync-badge.ok .sync-dot { background: var(--ok); }
-.sync-badge.ok { color: #b9e2ba; border-color: #355836; }
+.sync-badge.ok { color: #b9e2ba; }
 .sync-badge.syncing .sync-dot { background: var(--warn); }
-.sync-badge.syncing { color: #f3d69b; border-color: #6b5225; }
+.sync-badge.syncing { color: #f3d69b; }
 .sync-badge.error .sync-dot { background: var(--danger); }
-.sync-badge.error { color: #f0b3a8; border-color: #6e3127; }
+.sync-badge.error { color: #f0b3a8; }
+
+@media (max-width: 430px) {
+  .pilot-card {
+    gap: 14px;
+    min-height: 158px;
+    padding: 15px 50px 15px 15px;
+  }
+
+  .pilot-avatar {
+    width: 102px;
+    height: 128px;
+  }
+
+  .pilot-info h1 {
+    font-size: 1.48rem;
+  }
+
+  .pilot-line {
+    font-size: 0.88rem;
+  }
+
+  .pilot-card::after {
+    display: none;
+  }
+}
+
+@media (max-width: 340px) {
+  .pilot-card {
+    gap: 11px;
+    padding-right: 46px;
+  }
+
+  .pilot-avatar {
+    width: 88px;
+    height: 116px;
+  }
+
+  .pilot-eyebrow {
+    letter-spacing: 0.16em;
+  }
+}
 
 /* Botões */
 button {
@@ -218,44 +379,78 @@ button.danger {
   display: inline-block;
 }
 
-.btn-icon {
-  padding: 8px 10px;
-  font-size: 0.95rem;
-  line-height: 1;
-}
-
 .dropdown-menu {
   position: absolute;
   right: 0;
-  top: calc(100% + 6px);
-  min-width: 190px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 6px;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+  top: calc(100% + 10px);
+  width: min(270px, calc(100vw - 36px));
+  padding: 8px;
+  border: 1px solid rgba(201, 151, 70, 0.34);
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 92% 0%, rgba(201,151,70,0.14), transparent 38%),
+    linear-gradient(155deg, #2b2118, #1b1510);
+  box-shadow: 0 22px 44px rgba(0, 0, 0, 0.62), inset 0 0 0 1px rgba(255,255,255,0.03);
   z-index: 500;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
+}
+
+.dropdown-menu::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  right: 16px;
+  width: 11px;
+  height: 11px;
+  border-top: 1px solid rgba(201, 151, 70, 0.34);
+  border-left: 1px solid rgba(201, 151, 70, 0.34);
+  background: #2b2118;
+  transform: rotate(45deg);
+}
+
+.dropdown-title {
+  margin: 4px 10px 7px;
+  color: rgba(228, 189, 114, 0.82);
+  font-size: 0.66rem;
+  font-weight: 850;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
 }
 
 .dropdown-item {
   width: 100%;
-  text-align: left;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 10px 11px;
+  border: none;
+  border-radius: 11px;
   background: transparent;
   color: var(--text);
-  border: none;
-  border-radius: 7px;
-  padding: 9px 12px;
-  font-size: 0.85rem;
-  font-weight: 500;
+  text-align: left;
   cursor: pointer;
 }
 
-.dropdown-item:hover {
-  background: var(--surface-2);
-  color: var(--gold);
+.dropdown-item span {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.dropdown-item small {
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.dropdown-item:hover,
+.dropdown-item:focus-visible {
+  background: rgba(201, 151, 70, 0.1);
+  color: #f2d492;
+  outline: none;
 }
 
 /* Carrossel horizontal de estatísticas */
