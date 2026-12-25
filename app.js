@@ -51,6 +51,7 @@ const el = {
   btnBookPrev: document.getElementById('btnBookPrev'),
   btnBookNext: document.getElementById('btnBookNext'),
   statsModal: document.getElementById('statsModal'),
+  statsModalCard: document.getElementById('statsModalCard'),
   statsModalTitle: document.getElementById('statsModalTitle'),
   statsModalContent: document.getElementById('statsModalContent'),
   // Trip Modal
@@ -82,6 +83,8 @@ const el = {
 function setSyncStatus(mode, text) {
   el.syncBadge.className = `sync-badge ${mode}`;
   el.syncText.textContent = text;
+  el.syncBadge.setAttribute('aria-label', text);
+  el.syncBadge.title = text;
 }
 
 function showToast(msg) {
@@ -322,6 +325,8 @@ function updateBookState(keepLeafIndex = null) {
     leaf.classList.add(bookLeafState(index));
     leaf.style.removeProperty('transform');
     leaf.style.removeProperty('--flip-shade');
+    leaf.querySelector('.book-page-front')?.style.removeProperty('visibility');
+    leaf.querySelector('.book-page-back')?.style.removeProperty('visibility');
 
     if (index === keepLeafIndex) {
       leaf.style.zIndex = '100';
@@ -419,6 +424,16 @@ const BRAZIL_STATES = [
   ['SP', 'São Paulo'], ['SE', 'Sergipe'], ['TO', 'Tocantins']
 ];
 
+function populateStateSelect() {
+  const statesByName = [...BRAZIL_STATES].sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'));
+  statesByName.forEach(([uf, name]) => {
+    const option = document.createElement('option');
+    option.value = uf;
+    option.textContent = `${uf} — ${name}`;
+    el.state.appendChild(option);
+  });
+}
+
 function statsTripItemHTML(trip, index) {
   return `
     <button type="button" class="stats-trip-item" data-stats-trip-index="${index}">
@@ -432,6 +447,8 @@ function statsTripItemHTML(trip, index) {
 }
 
 function openStatsModal(action) {
+  el.statsModalCard.classList.toggle('states-modal-card', action === 'states');
+
   if (action === 'states') {
     const tripsByState = new Map();
     trips.forEach((trip, index) => {
@@ -462,7 +479,7 @@ function openStatsModal(action) {
         }).join('')}
       </div>
       <div class="state-trips" id="stateTrips">
-        <p class="stats-empty">Toque num estado carimbado para ver as viagens feitas para lá.</p>
+        <p class="stats-empty">Toque num estado carimbado para ver as viagens.</p>
       </div>
     `;
   } else if (action === 'km') {
@@ -537,7 +554,14 @@ function openModal(trip = null) {
     el.modalTitle.textContent = 'Editar Viagem / Carimbo';
     el.editingId.value = trip.id;
     el.destination.value = trip.destination || '';
-    el.state.value = trip.state || '';
+    const tripState = String(trip.state || '').trim().toUpperCase();
+    if (tripState && ![...el.state.options].some(option => option.value === tripState)) {
+      const legacyOption = document.createElement('option');
+      legacyOption.value = tripState;
+      legacyOption.textContent = `${tripState} — Estado informado`;
+      el.state.appendChild(legacyOption);
+    }
+    el.state.value = tripState;
     el.date.value = trip.date || '';
     el.km.value = trip.km ?? '';
     el.notes.value = trip.notes || '';
@@ -575,7 +599,7 @@ async function handleSaveTrip(e) {
   const notes = el.notes.value.trim();
 
   if (!destination || !state || !date || isNaN(km)) {
-    el.formError.textContent = 'Preencha destino, UF, data e quilometragem.';
+    el.formError.textContent = 'Preencha destino, estado, data e quilometragem.';
     el.formError.classList.remove('hidden');
     return;
   }
@@ -867,6 +891,11 @@ el.gridBook.addEventListener('pointermove', e => {
     bookDrag.progress = Math.min(1, Math.max(0, dx / (width * 0.72)));
     bookDrag.leaf.style.transform = `rotateY(${-180 + (180 * bookDrag.progress)}deg)`;
   }
+  const showPageBack = bookDrag.progress > 0.5;
+  const pageFront = bookDrag.leaf.querySelector('.book-page-front');
+  const pageBack = bookDrag.leaf.querySelector('.book-page-back');
+  if (pageFront) pageFront.style.visibility = showPageBack ? 'hidden' : 'visible';
+  if (pageBack) pageBack.style.visibility = showPageBack ? 'visible' : 'hidden';
   bookDrag.leaf.style.setProperty('--flip-shade', String(Math.sin(bookDrag.progress * Math.PI) * 0.34));
 });
 
@@ -992,6 +1021,7 @@ document.addEventListener('keydown', e => {
 });
 
 // Inicialização
+populateStateSelect();
 loadProfile();
 loadCache();
 fetchTripsFromSheets();

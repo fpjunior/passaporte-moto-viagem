@@ -51,7 +51,7 @@ body {
   align-items: stretch;
   gap: 18px;
   min-height: 176px;
-  padding: 18px 54px 18px 18px;
+  padding: 18px 42px 18px 18px;
   overflow: visible;
   border: 1px solid rgba(201, 151, 70, 0.42);
   border-radius: 20px 24px 24px 20px;
@@ -214,27 +214,33 @@ body {
   font-weight: 800;
 }
 
-/* Engrenagem como botão de latão no canto da capa */
+/* Engrenagem discreta, encostada no canto superior direito da capa */
 .pilot-menu {
   position: absolute;
   z-index: 5;
-  top: 14px;
-  right: 14px;
+  top: 7px;
+  right: 7px;
 }
 
 .settings-button {
-  width: 42px;
-  height: 42px;
+  position: relative;
+  width: 31px;
+  height: 31px;
   display: grid;
   place-items: center;
   padding: 0;
-  border: 1px solid rgba(228, 189, 114, 0.52);
+  border: 1px solid rgba(228, 189, 114, 0.28);
   border-radius: 50%;
-  background:
-    radial-gradient(circle at 32% 26%, rgba(255,255,255,0.2), transparent 34%),
-    linear-gradient(145deg, #3a2d1d, #211a13);
-  color: #e4bd72;
-  box-shadow: 0 8px 18px rgba(0,0,0,0.34), inset 0 0 0 3px rgba(201,151,70,0.08);
+  background: rgba(33, 26, 19, 0.58);
+  color: rgba(228, 189, 114, 0.78);
+  box-shadow: none;
+}
+
+/* Área de toque um pouco maior que o desenho, sem aumentar o botão visual. */
+.settings-button::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
 }
 
 .settings-button:hover,
@@ -245,8 +251,8 @@ body {
 }
 
 .settings-gear {
-  width: 23px;
-  height: 23px;
+  width: 16px;
+  height: 16px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.65;
@@ -273,18 +279,33 @@ body {
   text-overflow: ellipsis;
 }
 
-/* Estado de sincronização em texto, sem cara de etiqueta */
+/*
+  Sincronização no canto superior esquerdo.
+  O texto só aparece enquanto sincroniza ou se der erro; quando está tudo
+  certo, sobra apenas um pontinho verde discreto.
+*/
 .sync-badge {
+  position: absolute;
+  z-index: 6;
+  top: 8px;
+  left: 8px;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   width: fit-content;
-  margin: 12px 0 0;
+  max-width: calc(100% - 52px);
+  margin: 0;
+  padding: 4px 8px;
+  border: 1px solid rgba(243, 237, 228, 0.1);
+  border-radius: 999px;
+  background: rgba(18, 16, 14, 0.68);
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.66rem;
   font-weight: 650;
   letter-spacing: 0.02em;
+  line-height: 1;
   white-space: nowrap;
+  pointer-events: none;
 }
 
 .sync-dot {
@@ -293,11 +314,16 @@ body {
   flex: 0 0 auto;
   border-radius: 50%;
   background: var(--muted);
-  box-shadow: 0 0 0 3px rgba(255,255,255,0.04);
 }
 
+.sync-badge.ok {
+  padding: 5px;
+  border-color: transparent;
+  background: rgba(18, 16, 14, 0.42);
+}
+
+.sync-badge.ok .sync-text { display: none; }
 .sync-badge.ok .sync-dot { background: var(--ok); }
-.sync-badge.ok { color: #b9e2ba; }
 .sync-badge.syncing .sync-dot { background: var(--warn); }
 .sync-badge.syncing { color: #f3d69b; }
 .sync-badge.error .sync-dot { background: var(--danger); }
@@ -307,7 +333,7 @@ body {
   .pilot-card {
     gap: 12px;
     min-height: 150px;
-    padding: 15px 48px 15px 15px;
+    padding: 15px 38px 15px 15px;
   }
 
   .pilot-avatar {
@@ -336,7 +362,7 @@ body {
 @media (max-width: 340px) {
   .pilot-card {
     gap: 11px;
-    padding-right: 46px;
+    padding-right: 36px;
   }
 
   .pilot-avatar {
@@ -406,7 +432,7 @@ button.danger {
   content: "";
   position: absolute;
   top: -6px;
-  right: 16px;
+  right: 9px;
   width: 11px;
   height: 11px;
   border-top: 1px solid rgba(201, 151, 70, 0.34);
@@ -458,32 +484,23 @@ button.danger {
   outline: none;
 }
 
-/* Carrossel horizontal de estatísticas */
+/* Resumo em três cards que cabem na largura da tela */
 .stats {
   display: flex;
   flex-wrap: nowrap;
-  gap: 12px;
+  gap: 8px;
   margin-bottom: 22px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-  padding-bottom: 4px;
-}
-
-.stats::-webkit-scrollbar {
-  display: none;
 }
 
 .stat-card {
   position: relative;
-  flex: 0 0 148px;
-  scroll-snap-align: start;
+  flex: 1 1 0;
+  min-width: 0;
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: 10px;
-  padding: 12px 30px 12px 14px;
+  padding: 11px 24px 11px 11px;
   text-align: left;
   cursor: pointer;
 }
@@ -492,10 +509,10 @@ button.danger {
   content: "›";
   position: absolute;
   top: 50%;
-  right: 12px;
+  right: 8px;
   transform: translateY(-54%);
   color: var(--gold);
-  font-size: 1.45rem;
+  font-size: 1.15rem;
   font-weight: 400;
   line-height: 1;
 }
@@ -506,9 +523,18 @@ button.danger {
   outline: none;
 }
 
-@media (min-width: 560px) {
-  .stat-card {
-    flex: 1 1 0;
+@media (max-width: 430px) {
+  .stats .stat-card {
+    padding: 10px 20px 10px 9px;
+  }
+
+  .stats .stat-label {
+    font-size: 0.62rem;
+    letter-spacing: 0.02em;
+  }
+
+  .stats .stat-value {
+    font-size: 1.08rem;
   }
 }
 
@@ -625,6 +651,14 @@ button.danger {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   overflow: hidden;
+}
+
+/* Alguns navegadores mostram a face de trás espelhada; em repouso, só a face certa fica visível. */
+.book-leaf.is-current:not(.is-dragging) .book-page-back,
+.book-leaf.is-next .book-page-back,
+.book-leaf.is-after .book-page-back,
+.book-leaf.is-before:not(.is-dragging) .book-page-front {
+  visibility: hidden;
 }
 
 .book-page-front {
@@ -946,6 +980,47 @@ button.danger {
   max-width: 620px;
 }
 
+/* A tela dos estados é uma consulta rápida: bem menor e mais compacta. */
+.modal-card.states-modal-card {
+  max-width: 430px;
+  padding: 14px;
+  border-radius: 16px;
+}
+
+.states-modal-card .modal-head {
+  margin-bottom: 8px;
+}
+
+.states-modal-card .modal-head h2 {
+  font-size: 1rem;
+}
+
+.states-modal-card .modal-close {
+  padding: 4px 9px;
+  font-size: 0.78rem;
+}
+
+.states-modal-card .stats-summary {
+  gap: 10px;
+  margin-bottom: 7px;
+}
+
+.states-modal-card .stats-summary strong {
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+.states-modal-card .stats-summary span,
+.states-modal-card .stats-empty {
+  font-size: 0.76rem;
+  line-height: 1.35;
+}
+
+.states-modal-card .states-progress {
+  height: 5px;
+  margin-bottom: 10px;
+}
+
 .stats-summary {
   display: flex;
   align-items: baseline;
@@ -984,34 +1059,35 @@ button.danger {
 
 .states-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 9px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
 }
 
 .state-cell {
   position: relative;
-  min-height: 76px;
+  min-height: 52px;
   overflow: hidden;
   border: 1px solid #d8c9ae;
-  border-radius: 8px;
+  border-radius: 7px;
   background: #f8f2e7;
   color: #8a7a63;
-  padding: 10px 6px;
+  padding: 6px 2px;
   text-align: center;
 }
 
 .state-cell .state-uf {
   display: block;
-  font-size: 1.25rem;
+  font-size: 0.94rem;
   font-weight: 900;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
+  line-height: 1.05;
 }
 
 .state-cell .state-name {
   display: block;
-  margin-top: 3px;
-  font-size: 0.66rem;
-  line-height: 1.15;
+  margin-top: 1px;
+  font-size: 0.54rem;
+  line-height: 1.1;
 }
 
 .state-cell.visited {
@@ -1025,10 +1101,10 @@ button.danger {
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%) rotate(-11deg);
-  border: 2px double currentColor;
+  border: 3px double currentColor;
   border-radius: 999px;
-  padding: 3px 7px;
-  font-size: 0.58rem;
+  padding: 1px 4px;
+  font-size: 0.42rem;
   font-weight: 900;
   letter-spacing: 0.08em;
   background: rgba(248, 242, 231, 0.72);
@@ -1041,14 +1117,14 @@ button.danger {
 
 .state-cell .state-count {
   position: absolute;
-  right: 6px;
-  bottom: 5px;
-  font-size: 0.65rem;
+  right: 4px;
+  bottom: 3px;
+  font-size: 0.55rem;
   font-weight: 800;
 }
 
 .state-trips {
-  margin-top: 16px;
+  margin-top: 10px;
 }
 
 .state-trips h3,
@@ -1122,16 +1198,16 @@ button.danger {
 
 @media (max-width: 420px) {
   .states-grid {
-    gap: 7px;
+    gap: 5px;
   }
 
   .state-cell {
-    min-height: 70px;
-    padding-inline: 3px;
+    min-height: 50px;
+    padding-inline: 1px;
   }
 
   .state-cell .state-name {
-    font-size: 0.6rem;
+    font-size: 0.52rem;
   }
 
   .km-summary-grid {

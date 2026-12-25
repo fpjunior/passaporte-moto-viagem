@@ -10,6 +10,11 @@
   <div class="container" id="appContainer">
     <header class="pilot-header">
       <div class="pilot-card">
+        <p class="sync-badge syncing" id="syncBadge" role="status" aria-live="polite" aria-label="Sincronizando..." title="Sincronizando...">
+          <span class="sync-dot" aria-hidden="true"></span>
+          <span class="sync-text" id="syncText">Sincronizando...</span>
+        </p>
+
         <div class="pilot-photo-wrap">
           <div class="pilot-avatar" id="pilotAvatar" title="Toque para editar perfil" role="button" tabindex="0" aria-label="Editar foto e dados do piloto">
             <img id="pilotAvatarImg" class="hidden" alt="Foto do piloto" />
@@ -25,10 +30,6 @@
             <p class="pilot-line pilot-bike-line"><span id="pilotBike">Não informada</span></p>
             <p class="pilot-line pilot-blood-line">Tipo sanguíneo <span id="pilotBlood">--</span></p>
           </div>
-          <p class="sync-badge syncing" id="syncBadge">
-            <span class="sync-dot"></span>
-            <span id="syncText">Sincronizando...</span>
-          </p>
         </div>
 
         <div class="menu-wrap pilot-menu">
@@ -90,7 +91,7 @@
 
   <!-- Telinha aberta pelos cards de resumo -->
   <div class="modal-backdrop hidden" id="statsModal">
-    <div class="modal-card stats-modal-card" role="dialog" aria-modal="true" aria-labelledby="statsModalTitle">
+    <div class="modal-card stats-modal-card" id="statsModalCard" role="dialog" aria-modal="true" aria-labelledby="statsModalTitle">
       <div class="modal-head">
         <h2 id="statsModalTitle">Resumo</h2>
         <button type="button" class="modal-close" id="btnCloseStatsModal" aria-label="Fechar">X</button>
@@ -163,8 +164,10 @@
             <input id="destination" required placeholder="Ex: Areia" />
           </div>
           <div>
-            <label for="state">UF</label>
-            <input id="state" required maxlength="2" placeholder="PB" />
+            <label for="state">Estado</label>
+            <select id="state" required>
+              <option value="" selected>Selecione o estado</option>
+            </select>
           </div>
           <div>
             <label for="date">Data</label>
