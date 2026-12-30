@@ -932,8 +932,8 @@ button.danger {
   position: absolute;
   top: 8px;
   right: 8px;
-  width: 96px;
-  height: 94px;
+  width: 114px;
+  height: 112px;
   clip-path: var(--shield);
   display: flex;
   flex-direction: column;
@@ -949,7 +949,7 @@ button.danger {
   line-height: 1.15;
   background: #141414;
   pointer-events: none;
-  padding: 12px 8px 10px;
+  padding: 13px 10px 12px;
 }
 
 .stamp-overlay::before {
@@ -965,18 +965,32 @@ button.danger {
   z-index: 1;
 }
 
-.stamp-overlay > span:first-child {
+.stamp-overlay .stamp-uf {
   border-bottom: 2.5px solid #141414;
-  padding: 0 10px 3px;
+  padding: 0 14px 3px;
   margin-bottom: 4px;
-  letter-spacing: 0.8px;
+  font-size: 0.95rem;
+  font-weight: 900;
+  letter-spacing: 2px;
 }
 
-.stamp-overlay .stamp-uf {
-  font-size: 1.7rem;
+.stamp-overlay .stamp-city {
+  font-size: 0.82rem;
   font-weight: 900;
-  line-height: 1;
-  letter-spacing: 1px;
+  line-height: 1.05;
+  max-width: 92px;
+  overflow-wrap: break-word;
+}
+
+.stamp-overlay .stamp-km {
+  margin-top: 3px;
+  font-size: 0.72rem;
+  font-weight: 900;
+}
+
+.stamp-overlay .stamp-date {
+  font-size: 0.58rem;
+  font-weight: 700;
 }
 
 .details-box {

@@ -447,9 +447,10 @@ function renderPageHTML(trip, pageNum, isPresentation) {
       <div class="photo-area ${!isPresentation && !photos.length ? 'clickable' : ''}" data-action="${!isPresentation && !photos.length ? 'edit' : ''}" data-id="${escapeHtml(trip.id)}">
         ${photoHtml}
         <div class="stamp-overlay">
-          <span>CARIMBADO</span>
           <span class="stamp-uf">${escapeHtml(trip.state)}</span>
-          <span>${escapeHtml(formatDateBR(trip.date))}</span>
+          <span class="stamp-city">${escapeHtml(trip.destination)}</span>
+          <span class="stamp-km">${Number(trip.km || 0).toLocaleString('pt-BR')} km</span>
+          <span class="stamp-date">${escapeHtml(formatDateBR(trip.date))}</span>
         </div>
       </div>
       <div class="details-box">
