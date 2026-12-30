@@ -922,33 +922,68 @@ button.danger {
   padding: 12px;
 }
 
+/* Carimbo em formato de placa de rota (estilo Route 66) */
 .stamp-overlay {
+  --shield: polygon(
+    50% 100%, 39% 93%, 24% 84%, 14% 70%, 9% 52%, 7% 30%, 9% 14%,
+    16% 7%, 30% 4%, 70% 4%, 84% 7%, 91% 14%, 93% 30%, 91% 52%,
+    86% 70%, 76% 84%, 61% 93%
+  );
   position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 82px;
-  height: 82px;
-  border: 3px double #8a561e;
-  border-radius: 50%;
+  top: 10px;
+  right: 10px;
+  width: 94px;
+  height: 90px;
+  clip-path: var(--shield);
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  transform: rotate(-12deg);
+  justify-content: flex-start;
+  transform: rotate(-8deg);
   color: #8a561e;
-  font-size: 0.58rem;
+  font-size: 0.56rem;
   font-weight: 800;
   text-transform: uppercase;
   text-align: center;
-  line-height: 1.15;
-  background: rgba(248, 242, 231, 0.84);
+  line-height: 1.2;
+  background: #8a561e;
   pointer-events: none;
-  padding: 4px;
+  padding: 11px 8px 10px;
+}
+
+.stamp-overlay::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  clip-path: var(--shield);
+  background: rgba(248, 242, 231, 0.94);
+}
+
+.stamp-overlay::after {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  clip-path: var(--shield);
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px rgba(138, 86, 30, 0.65);
+}
+
+.stamp-overlay > span {
+  position: relative;
+  z-index: 1;
+}
+
+.stamp-overlay > span:first-child {
+  border-bottom: 1.5px solid rgba(138, 86, 30, 0.75);
+  padding-bottom: 2px;
+  margin-bottom: 3px;
+  letter-spacing: 0.6px;
 }
 
 .stamp-overlay .stamp-uf {
-  font-size: 0.95rem;
-  letter-spacing: 0.8px;
+  font-size: 1.25rem;
+  line-height: 1.05;
+  letter-spacing: 1px;
 }
 
 .details-box {
