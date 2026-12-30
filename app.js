@@ -496,6 +496,8 @@ function normalizeState(value) {
   if (BRAZIL_STATES.some(([uf]) => uf === raw)) return raw;
 
   const plainRaw = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  // Sigla com acento (ex.: PÉ) vira a sigla oficial (PE).
+  if (BRAZIL_STATES.some(([uf]) => uf === plainRaw)) return plainRaw;
   const found = BRAZIL_STATES.find(([, name]) => (
     name.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') === plainRaw
   ));
