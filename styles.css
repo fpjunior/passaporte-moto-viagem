@@ -1709,7 +1709,11 @@ textarea {
   position: absolute;
   inset: 0;
   z-index: 5;
-  background: linear-gradient(90deg, rgba(70, 66, 60, 0.55), rgba(120, 116, 108, 0.4) 55%, rgba(70, 66, 60, 0.6));
+  /* Curvatura da folha: escuro na lombada, brilho na dobra, sombra na borda livre. */
+  background: linear-gradient(90deg,
+    rgba(58, 48, 36, 0.62) 0%, rgba(120, 116, 108, 0.28) 30%,
+    rgba(255, 252, 240, 0.42) 62%, rgba(96, 84, 66, 0.5) 86%,
+    rgba(52, 42, 30, 0.68) 100%);
   opacity: var(--turn-veil);
   pointer-events: none;
 }
@@ -1730,6 +1734,49 @@ textarea {
 
 .presentation-turn-front::before { right: 0; }
 .presentation-turn-back::before { left: 0; }
+
+/* Orelha: canto da folha dobrado, como puxando a página com o dedo. */
+.presentation-dog-ear {
+  position: absolute;
+  width: var(--dog-ear, 0px);
+  height: var(--dog-ear, 0px);
+  z-index: 8;
+  pointer-events: none;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background: linear-gradient(135deg, #fffaf0 0%, #f3ead9 55%, #ddcdaa 100%);
+  filter: drop-shadow(-4px 4px 5px rgba(45, 29, 12, 0.45));
+}
+
+.presentation-turn.grab-bottom .presentation-dog-ear.is-front {
+  right: 0;
+  bottom: 0;
+  clip-path: polygon(100% 100%, 0 0, 100% 0);
+}
+
+.presentation-turn.grab-top .presentation-dog-ear.is-front {
+  right: 0;
+  top: 0;
+  clip-path: polygon(100% 0, 0 100%, 100% 100%);
+  filter: drop-shadow(-4px -4px 5px rgba(45, 29, 12, 0.45));
+}
+
+.presentation-dog-ear.is-back {
+  transform: rotateY(180deg);
+}
+
+.presentation-turn.grab-bottom .presentation-dog-ear.is-back {
+  left: 0;
+  bottom: 0;
+  clip-path: polygon(0 100%, 100% 0, 0 0);
+}
+
+.presentation-turn.grab-top .presentation-dog-ear.is-back {
+  left: 0;
+  top: 0;
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+  filter: drop-shadow(4px -4px 5px rgba(45, 29, 12, 0.45));
+}
 
 .presentation-cast-shadow {
   position: absolute;

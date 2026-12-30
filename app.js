@@ -921,6 +921,8 @@ function beginPresentationTurn(direction, grabY = 0.5) {
         .replace('class="page"', 'class="page presentation-turn-face presentation-turn-front"')}
       ${renderPageHTML(trips[backIndex], backIndex + 1, true)
         .replace('class="page"', 'class="page presentation-turn-face presentation-turn-back"')}
+      <div class="presentation-dog-ear is-front"></div>
+      <div class="presentation-dog-ear is-back"></div>
     </div>
   `;
   el.presentationBook.appendChild(overlay);
@@ -931,6 +933,8 @@ function beginPresentationTurn(direction, grabY = 0.5) {
     if (index === fromIndex) leaf.classList.add('is-turn-source');
     if (index === toIndex) leaf.classList.add('is-underlying');
   });
+
+  overlay.classList.add(grabY >= 0.5 ? 'grab-bottom' : 'grab-top');
 
   presentationTurn = {
     direction,
@@ -963,8 +967,15 @@ function applyPresentationTurn(progress) {
   // Plano rígido girando na lombada, como no flipbook de referência:
   // compressão horizontal no meio, véu cinza translúcido e borda clara.
   const angle = turn.direction === 'next' ? -180 * p : -180 * (1 - p);
-  turn.leaf.style.transform = `rotateY(${angle}deg)`;
+  // Sensação de folha dobrando: inclinação e torção a partir do canto puxado,
+  // mais a orelha no canto que cresce no meio do giro e some ao pousar.
+  const grabOffset = turn.grabY - 0.5;
+  const bendZ = grabOffset * -7 * lift;
+  const bendSkew = grabOffset * 5 * lift;
+  turn.leaf.style.transformOrigin = `left ${turn.grabY * 100}%`;
+  turn.leaf.style.transform = `rotateY(${angle}deg) rotateZ(${bendZ}deg) skewY(${bendSkew}deg)`;
   turn.overlay.style.setProperty('--turn-veil', String(lift * 0.3));
+  turn.overlay.style.setProperty('--dog-ear', `${Math.round(lift * 68)}px`);
   turn.overlay.style.setProperty('--turn-edge', String(0.25 + lift * 0.75));
 
   // Sombra projetada sobre a página de baixo, deslizando junto com a borda livre da folha.
