@@ -906,29 +906,30 @@ function beginPresentationTurn(direction, grabY = 0.5) {
   const toIndex = fromIndex + (direction === 'next' ? 1 : -1);
   if (toIndex < 0 || toIndex >= trips.length) return null;
 
+  // Folha rígida de flipbook: frente e verso são páginas de verdade.
+  // next: frente = página atual, verso = próxima (pousa já como próxima).
+  // prev: frente = página anterior, verso = atual (começa mostrando a atual).
   const frontIndex = direction === 'next' ? fromIndex : toIndex;
+  const backIndex = direction === 'next' ? toIndex : fromIndex;
   const overlay = document.createElement('div');
   overlay.className = `presentation-turn is-${direction}`;
   overlay.setAttribute('aria-hidden', 'true');
   overlay.innerHTML = `
-    ${renderPageHTML(trips[frontIndex], frontIndex + 1, true)
-      .replace('class="page"', 'class="page presentation-turn-front"')}
     <div class="presentation-cast-shadow"></div>
-    <div class="presentation-turn-back">
-      <span>ZÉS DO ASFALTO</span>
-      <small>Página ${frontIndex + 1}</small>
+    <div class="presentation-turn-leaf">
+      ${renderPageHTML(trips[frontIndex], frontIndex + 1, true)
+        .replace('class="page"', 'class="page presentation-turn-face presentation-turn-front"')}
+      ${renderPageHTML(trips[backIndex], backIndex + 1, true)
+        .replace('class="page"', 'class="page presentation-turn-face presentation-turn-back"')}
     </div>
-    <div class="presentation-fold-shadow"></div>
   `;
   el.presentationBook.appendChild(overlay);
 
   const leaves = el.presentationBook.querySelectorAll('.presentation-leaf');
   leaves.forEach((leaf, index) => {
     leaf.classList.remove('is-underlying', 'is-turn-source');
-    if (direction === 'next' && index === fromIndex) leaf.classList.add('is-turn-source');
-    if (direction === 'next' && index === toIndex) leaf.classList.add('is-underlying');
-    if (direction === 'prev' && index === toIndex) leaf.classList.add('is-turn-source');
-    if (direction === 'prev' && index === fromIndex) leaf.classList.add('is-underlying');
+    if (index === fromIndex) leaf.classList.add('is-turn-source');
+    if (index === toIndex) leaf.classList.add('is-underlying');
   });
 
   presentationTurn = {
@@ -939,9 +940,7 @@ function beginPresentationTurn(direction, grabY = 0.5) {
     progress: 0,
     displayProgress: 0,
     overlay,
-    front: overlay.querySelector('.presentation-turn-front'),
-    back: overlay.querySelector('.presentation-turn-back'),
-    foldShadow: overlay.querySelector('.presentation-fold-shadow'),
+    leaf: overlay.querySelector('.presentation-turn-leaf'),
     castShadow: overlay.querySelector('.presentation-cast-shadow')
   };
 
@@ -957,40 +956,22 @@ function applyPresentationTurn(progress) {
   const turn = presentationTurn;
   const p = Math.min(1, Math.max(0, progress));
   const lift = Math.sin(p * Math.PI);
-  const grabOffset = turn.grabY - 0.5;
-  const fold = turn.direction === 'next' ? 1 - p : p;
-  const flap = Math.min(turn.direction === 'next' ? fold : 1 - fold, 0.74 * lift);
 
   turn.progress = p;
   turn.displayProgress = p;
-  turn.overlay.style.setProperty('--turn-shade', String(0.08 + lift * 0.52));
-  turn.overlay.style.setProperty('--fold-position', `${fold * 100}%`);
 
-  if (turn.direction === 'next') {
-    turn.front.style.clipPath = `inset(0 ${p * 100}% 0 0)`;
-    turn.front.style.transformOrigin = 'left center';
-    turn.front.style.transform = `rotateY(${-7 * lift}deg) rotateZ(${grabOffset * 1.7 * lift}deg) skewY(${grabOffset * -1.3 * lift}deg)`;
-    turn.back.style.left = `${(fold - flap) * 100}%`;
-    turn.back.style.transformOrigin = 'right center';
-    turn.castShadow.style.left = `${fold * 100}%`;
-    turn.castShadow.style.width = `${p * 100}%`;
-  } else {
-    turn.front.style.clipPath = `inset(0 0 0 ${(1 - p) * 100}%)`;
-    turn.front.style.transformOrigin = 'right center';
-    turn.front.style.transform = `rotateY(${7 * lift}deg) rotateZ(${grabOffset * -1.7 * lift}deg) skewY(${grabOffset * 1.3 * lift}deg)`;
-    turn.back.style.left = `${fold * 100}%`;
-    turn.back.style.transformOrigin = 'left center';
-    turn.castShadow.style.left = `${fold * 100}%`;
-    turn.castShadow.style.width = `${(1 - p) * 100}%`;
-  }
+  // Plano rígido girando na lombada, como no flipbook de referência:
+  // compressão horizontal no meio, véu cinza translúcido e borda clara.
+  const angle = turn.direction === 'next' ? -180 * p : -180 * (1 - p);
+  turn.leaf.style.transform = `rotateY(${angle}deg)`;
+  turn.overlay.style.setProperty('--turn-veil', String(lift * 0.3));
+  turn.overlay.style.setProperty('--turn-edge', String(0.25 + lift * 0.75));
 
-  turn.back.style.width = `${flap * 100}%`;
-  turn.back.style.opacity = flap > 0.004 ? '1' : '0';
-  turn.back.style.transform = `rotateZ(${grabOffset * 2.4 * lift}deg) skewY(${grabOffset * -2.1 * lift}deg) scaleY(${1 - 0.014 * lift})`;
-  turn.foldShadow.style.left = `calc(${fold * 100}% - 15px)`;
-  turn.foldShadow.style.opacity = String(0.1 + lift * 0.62);
-  turn.foldShadow.style.transform = `rotateZ(${grabOffset * 1.6 * lift}deg)`;
-  turn.castShadow.style.opacity = String(lift * 0.42);
+  // Sombra projetada sobre a página de baixo, deslizando junto com a borda livre da folha.
+  const freeEdge = (1 + Math.cos((angle * Math.PI) / 180)) / 2;
+  turn.castShadow.style.left = `${freeEdge * 100}%`;
+  turn.castShadow.style.width = `${(1 - freeEdge) * 100}%`;
+  turn.castShadow.style.opacity = String(lift * 0.6);
 }
 
 function finishPresentationTurn(complete) {
@@ -1033,7 +1014,7 @@ function animatePresentationTurn(direction, { velocity = 0, grabY = 0.5, complet
   }
 
   const velocityBoost = Math.min(Math.abs(velocity) * 110, 190);
-  const duration = Math.min(880, Math.max(340, 360 + distance * 620 - velocityBoost));
+  const duration = Math.min(560, Math.max(260, 300 + distance * 280 - velocityBoost * 0.5));
   const startedAt = performance.now();
   const ease = startProgress > 0.02
     ? t => 1 - Math.pow(1 - t, 3)

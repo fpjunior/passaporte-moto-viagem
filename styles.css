@@ -1596,13 +1596,12 @@ textarea {
 }
 
 .presentation-leaf.is-landing {
-  animation: presentation-page-land 0.32s ease-out;
+  animation: presentation-page-land 0.18s ease-out;
 }
 
 @keyframes presentation-page-land {
-  0% { transform: scale(1.006) rotateZ(0.12deg); }
-  55% { transform: scale(0.998) rotateZ(-0.05deg); }
-  100% { transform: scale(1) rotateZ(0deg); }
+  0% { transform: scale(1.002); }
+  100% { transform: scale(1); }
 }
 
 .presentation-page-front,
@@ -1622,7 +1621,8 @@ textarea {
 }
 
 .presentation-leaf .page,
-.presentation-turn-front {
+.presentation-turn-front,
+.presentation-turn-back {
   height: 100%;
   min-height: 0;
   max-height: none;
@@ -1632,13 +1632,15 @@ textarea {
 }
 
 .presentation-leaf .photo-area,
-.presentation-turn-front .photo-area {
+.presentation-turn-front .photo-area,
+.presentation-turn-back .photo-area {
   height: 240px;
   flex: 0 0 auto;
 }
 
 .presentation-leaf .details-box,
-.presentation-turn-front .details-box {
+.presentation-turn-front .details-box,
+.presentation-turn-back .details-box {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1664,125 +1666,78 @@ textarea {
   text-align: center;
 }
 
-/* A folha que está dobrando: frente recortada na dobra, verso e sombras. */
+/* Folha rígida de flipbook girando na lombada (referência do Fernando):
+   frente e verso são páginas, véu cinza no meio do giro, borda livre clara. */
 .presentation-turn {
-  --turn-shade: 0;
-  --fold-position: 100%;
+  --turn-veil: 0;
+  --turn-edge: 0.25;
   position: absolute;
   inset: 12px 16px 12px 18px;
   z-index: 100;
-  overflow: hidden;
+  overflow: visible;
   pointer-events: none;
+  perspective: 1400px;
+}
+
+.presentation-turn-leaf {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
   transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.presentation-turn-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 .presentation-turn-front {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  will-change: clip-path, transform;
-}
-
-.presentation-turn-front::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 11px;
-  z-index: 3;
-  background: linear-gradient(90deg, rgba(92, 64, 28, 0.16), transparent);
-  pointer-events: none;
-}
-
-.presentation-turn-front::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  background: linear-gradient(
-    90deg,
-    rgba(45, 29, 12, 0.34),
-    transparent 18%,
-    transparent calc(var(--fold-position) - 17%),
-    rgba(255, 255, 255, 0.24) var(--fold-position),
-    rgba(92, 64, 28, 0.36) calc(var(--fold-position) + 3%),
-    transparent calc(var(--fold-position) + 15%)
-  );
-  opacity: var(--turn-shade);
-  pointer-events: none;
+  transform: translateZ(1px);
 }
 
 .presentation-turn-back {
+  transform: rotateY(180deg) translateZ(1px);
+}
+
+/* Véu cinza translúcido no meio do giro, como no vídeo de referência. */
+.presentation-turn-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: linear-gradient(90deg, rgba(70, 66, 60, 0.55), rgba(120, 116, 108, 0.4) 55%, rgba(70, 66, 60, 0.6));
+  opacity: var(--turn-veil);
+  pointer-events: none;
+}
+
+/* Faixa branca fina na borda livre da folha. */
+.presentation-turn-front::before,
+.presentation-turn-back::before {
+  content: "";
   position: absolute;
   top: 0;
   bottom: 0;
-  z-index: 3;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  overflow: hidden;
-  border: 1px solid rgba(190, 168, 132, 0.72);
-  color: rgba(104, 72, 32, 0.5);
-  font-weight: 800;
-  letter-spacing: 0.18em;
-  text-align: center;
-  white-space: nowrap;
-  will-change: left, width, transform, opacity;
-}
-
-.presentation-turn.is-next .presentation-turn-back {
-  border-radius: 12px 3px 3px 12px;
-  background:
-    linear-gradient(90deg, rgba(92, 64, 28, 0.2), transparent 24%, rgba(255, 255, 255, 0.34) 58%, rgba(92, 64, 28, 0.24)),
-    radial-gradient(circle at 50% 42%, rgba(138, 86, 30, 0.1), transparent 36%),
-    linear-gradient(90deg, #e4d5ba, #f8f2e7 46%, #dcc9a9);
-  box-shadow:
-    -18px 0 28px rgba(45, 29, 12, 0.24),
-    inset -16px 0 24px rgba(92, 64, 28, 0.18),
-    inset 10px 0 18px rgba(255, 255, 255, 0.28);
-}
-
-.presentation-turn.is-prev .presentation-turn-back {
-  border-radius: 3px 12px 12px 3px;
-  background:
-    linear-gradient(270deg, rgba(92, 64, 28, 0.2), transparent 24%, rgba(255, 255, 255, 0.34) 58%, rgba(92, 64, 28, 0.24)),
-    radial-gradient(circle at 50% 42%, rgba(138, 86, 30, 0.1), transparent 36%),
-    linear-gradient(270deg, #e4d5ba, #f8f2e7 46%, #dcc9a9);
-  box-shadow:
-    18px 0 28px rgba(45, 29, 12, 0.24),
-    inset 16px 0 24px rgba(92, 64, 28, 0.18),
-    inset -10px 0 18px rgba(255, 255, 255, 0.28);
-}
-
-.presentation-turn-back span,
-.presentation-turn-back small {
-  opacity: 0.72;
-}
-
-.presentation-turn-back small {
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-}
-
-.presentation-fold-shadow {
-  position: absolute;
-  top: -3px;
-  bottom: -3px;
-  z-index: 4;
-  width: 30px;
-  background: linear-gradient(90deg, transparent, rgba(45, 29, 12, 0.34) 48%, rgba(255, 255, 255, 0.1) 54%, transparent);
+  width: 3px;
+  z-index: 6;
+  background: rgba(255, 255, 255, 0.9);
+  opacity: var(--turn-edge);
   pointer-events: none;
-  will-change: left, opacity, transform;
 }
+
+.presentation-turn-front::before { right: 0; }
+.presentation-turn-back::before { left: 0; }
 
 .presentation-cast-shadow {
   position: absolute;
   top: 0;
   bottom: 0;
-  z-index: 1;
-  background: linear-gradient(90deg, rgba(45, 29, 12, 0.36), transparent 72%);
+  z-index: 0;
+  background: linear-gradient(90deg, rgba(32, 21, 9, 0.62), rgba(32, 21, 9, 0.34) 32%, rgba(32, 21, 9, 0.12) 58%, transparent 82%);
+  filter: blur(5px);
   pointer-events: none;
   will-change: left, width, opacity;
 }
@@ -1823,12 +1778,14 @@ textarea {
   }
 
   .presentation-leaf .page,
-  .presentation-turn-front {
+  .presentation-turn-front,
+  .presentation-turn-back {
     padding: 15px 15px 15px 22px;
   }
 
   .presentation-leaf .photo-area,
-  .presentation-turn-front .photo-area {
+  .presentation-turn-front .photo-area,
+  .presentation-turn-back .photo-area {
     height: 215px;
   }
 }
