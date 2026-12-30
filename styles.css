@@ -922,50 +922,42 @@ button.danger {
   padding: 12px;
 }
 
-/* Carimbo em formato de placa de rota (estilo Route 66) */
+/* Carimbo placa de rota (Route 66): escudo branco, borda preta, 85% opaco */
 .stamp-overlay {
   --shield: polygon(
-    50% 100%, 39% 93%, 24% 84%, 14% 70%, 9% 52%, 7% 30%, 9% 14%,
-    16% 7%, 30% 4%, 70% 4%, 84% 7%, 91% 14%, 93% 30%, 91% 52%,
-    86% 70%, 76% 84%, 61% 93%
+    50% 3%, 68% 5%, 84% 10%, 97% 19%, 93% 33%, 88% 47%, 90% 61%,
+    84% 75%, 68% 88%, 50% 99%, 32% 88%, 16% 75%, 10% 61%, 12% 47%,
+    7% 33%, 3% 19%, 16% 10%, 32% 5%
   );
   position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 94px;
-  height: 90px;
+  top: 8px;
+  right: 8px;
+  width: 96px;
+  height: 94px;
   clip-path: var(--shield);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
   transform: rotate(-8deg);
-  color: #8a561e;
-  font-size: 0.56rem;
+  opacity: 0.85;
+  color: #141414;
+  font-size: 0.58rem;
   font-weight: 800;
   text-transform: uppercase;
   text-align: center;
-  line-height: 1.2;
-  background: #8a561e;
+  line-height: 1.15;
+  background: #141414;
   pointer-events: none;
-  padding: 11px 8px 10px;
+  padding: 12px 8px 10px;
 }
 
 .stamp-overlay::before {
   content: '';
   position: absolute;
-  inset: 3px;
+  inset: 4px;
   clip-path: var(--shield);
-  background: rgba(248, 242, 231, 0.94);
-}
-
-.stamp-overlay::after {
-  content: '';
-  position: absolute;
-  inset: 7px;
-  clip-path: var(--shield);
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px rgba(138, 86, 30, 0.65);
+  background: #ffffff;
 }
 
 .stamp-overlay > span {
@@ -974,15 +966,16 @@ button.danger {
 }
 
 .stamp-overlay > span:first-child {
-  border-bottom: 1.5px solid rgba(138, 86, 30, 0.75);
-  padding-bottom: 2px;
-  margin-bottom: 3px;
-  letter-spacing: 0.6px;
+  border-bottom: 2.5px solid #141414;
+  padding: 0 10px 3px;
+  margin-bottom: 4px;
+  letter-spacing: 0.8px;
 }
 
 .stamp-overlay .stamp-uf {
-  font-size: 1.25rem;
-  line-height: 1.05;
+  font-size: 1.7rem;
+  font-weight: 900;
+  line-height: 1;
   letter-spacing: 1px;
 }
 
