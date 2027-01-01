@@ -698,7 +698,7 @@ button.danger {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(45, 29, 12, 0.5), transparent 42%, rgba(255, 255, 255, 0.16));
+  background: linear-gradient(90deg, rgba(36, 22, 7, 0.68), rgba(36, 22, 7, 0.3) 24%, transparent 50%, rgba(255, 255, 255, 0.16));
   opacity: var(--flip-shade, 0);
   pointer-events: none;
   z-index: 4;
@@ -1759,7 +1759,7 @@ textarea {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   background: linear-gradient(135deg, #fffaf0 0%, #f3ead9 55%, #ddcdaa 100%);
-  filter: drop-shadow(-4px 4px 5px rgba(45, 29, 12, 0.45));
+  filter: drop-shadow(-6px 6px 8px rgba(38, 24, 8, 0.62));
 }
 
 .presentation-turn.grab-bottom .presentation-dog-ear.is-front {
@@ -1772,7 +1772,7 @@ textarea {
   right: 0;
   top: 0;
   clip-path: polygon(100% 0, 0 100%, 100% 100%);
-  filter: drop-shadow(-4px -4px 5px rgba(45, 29, 12, 0.45));
+  filter: drop-shadow(-6px -6px 8px rgba(38, 24, 8, 0.62));
 }
 
 .presentation-dog-ear.is-back {
@@ -1789,7 +1789,7 @@ textarea {
   left: 0;
   top: 0;
   clip-path: polygon(0 0, 100% 100%, 0 100%);
-  filter: drop-shadow(4px -4px 5px rgba(45, 29, 12, 0.45));
+  filter: drop-shadow(6px -6px 8px rgba(38, 24, 8, 0.62));
 }
 
 .presentation-cast-shadow {
@@ -1797,8 +1797,10 @@ textarea {
   top: 0;
   bottom: 0;
   z-index: 0;
-  background: linear-gradient(90deg, rgba(32, 21, 9, 0.62), rgba(32, 21, 9, 0.34) 32%, rgba(32, 21, 9, 0.12) 58%, transparent 82%);
-  filter: blur(5px);
+  /* Sombra projetada profunda: escura junto à dobra/borda da folha e
+     desvanecendo suavemente sobre a página de baixo, como papel de verdade. */
+  background: linear-gradient(90deg, rgba(24, 15, 5, 0.8), rgba(24, 15, 5, 0.55) 26%, rgba(24, 15, 5, 0.26) 52%, rgba(24, 15, 5, 0.09) 76%, transparent 96%);
+  filter: blur(9px);
   pointer-events: none;
   will-change: left, width, opacity;
 }

@@ -977,7 +977,7 @@ function applyPresentationTurn(progress) {
   const bendSkew = grabOffset * 5 * lift;
   turn.leaf.style.transformOrigin = `left ${turn.grabY * 100}%`;
   turn.leaf.style.transform = `rotateY(${angle}deg) rotateZ(${bendZ}deg) skewY(${bendSkew}deg)`;
-  turn.overlay.style.setProperty('--turn-veil', String(lift * 0.3));
+  turn.overlay.style.setProperty('--turn-veil', String(lift * 0.44));
   turn.overlay.style.setProperty('--dog-ear', `${Math.round(lift * 68)}px`);
   turn.overlay.style.setProperty('--turn-edge', String(0.25 + lift * 0.75));
 
@@ -985,7 +985,7 @@ function applyPresentationTurn(progress) {
   const freeEdge = (1 + Math.cos((angle * Math.PI) / 180)) / 2;
   turn.castShadow.style.left = `${freeEdge * 100}%`;
   turn.castShadow.style.width = `${(1 - freeEdge) * 100}%`;
-  turn.castShadow.style.opacity = String(lift * 0.6);
+  turn.castShadow.style.opacity = String(lift * 0.88);
 }
 
 function finishPresentationTurn(complete) {
@@ -1348,7 +1348,7 @@ el.gridBook.addEventListener('pointermove', e => {
   const pageBack = bookDrag.leaf.querySelector('.book-page-back');
   if (pageFront) pageFront.style.visibility = showPageBack ? 'hidden' : 'visible';
   if (pageBack) pageBack.style.visibility = showPageBack ? 'visible' : 'hidden';
-  bookDrag.leaf.style.setProperty('--flip-shade', String(Math.sin(bookDrag.progress * Math.PI) * 0.34));
+  bookDrag.leaf.style.setProperty('--flip-shade', String(Math.sin(bookDrag.progress * Math.PI) * 0.48));
 });
 
 function finishBookDrag(e) {
